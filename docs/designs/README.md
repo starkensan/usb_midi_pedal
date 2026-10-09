@@ -14,6 +14,7 @@
 - [WSL USB自動attach](wsl-usb-auto-attach.md)
 - [USB MIDIドライバ](usb-midi-driver.md)
 - [DIN MIDI OUT UARTドライバ](din-midi-driver.md)
+- [SH1106 OLED表示ドライバ](display-driver.md)
 - 新規ドキュメントは`<機能名またはモジュール名>.md`の形式で追加します。
 - ファイル名は小文字kebab-caseを使用します。
 - [設計ドキュメントのテンプレート](../rules/design_document.md)を使用してください。

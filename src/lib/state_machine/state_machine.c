@@ -22,7 +22,7 @@ error_code_t state_machine_init(state_machine_t *machine, const void *table,
     machine->table = table;
     machine->event_count = event_count;
     machine->state_count = state_count;
-    machine->current_state = initial_state;
+    atomic_init(&machine->current_state, initial_state);
     return ERROR_CODE_OK;
 }
 
@@ -34,14 +34,15 @@ error_code_t state_machine_dispatch(state_machine_t *machine, state_machine_even
     if ((machine->table == NULL) || (machine->state_count == 0U) || (machine->event_count == 0U)) {
         return ERROR_CODE_NOT_READY;
     }
-    if ((event >= machine->event_count) || (machine->current_state >= machine->state_count)) {
+    state_machine_state_t current_state = atomic_load_explicit(&machine->current_state, memory_order_relaxed);
+    if ((event >= machine->event_count) || (current_state >= machine->state_count)) {
         return ERROR_CODE_OUT_OF_RANGE;
     }
     const state_machine_cell_t (*cells)[machine->state_count] = machine->table;
-    const state_machine_cell_t *cell = &cells[event][machine->current_state];
+    const state_machine_cell_t *cell = &cells[event][current_state];
     bool accepted = (cell->callback == NULL) || cell->callback(cell->parameter);
     if (cell->transition && accepted) {
-        machine->current_state = cell->next_state;
+        atomic_store_explicit(&machine->current_state, cell->next_state, memory_order_relaxed);
     }
     return ERROR_CODE_OK;
 }
@@ -54,6 +55,6 @@ error_code_t state_machine_current_state(const state_machine_t *machine, state_m
     if (machine->table == NULL) {
         return ERROR_CODE_NOT_READY;
     }
-    *state = machine->current_state;
+    *state = atomic_load_explicit(&machine->current_state, memory_order_relaxed);
     return ERROR_CODE_OK;
 }

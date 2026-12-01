@@ -4,17 +4,14 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "FreeRTOS.h"
-#include "semphr.h"
-
 #include "drivers/log_output/log_output.h"
+#include "lib/rtos_wrapper/mutex.h"
 
 enum {
     LOG_BUFFER_SIZE = 256,
 };
 
-static StaticSemaphore_t log_mutex_storage;
-static SemaphoreHandle_t log_mutex;
+static rtos_mutex_t log_mutex;
 
 static const char *const level_names[] = {
     [LOG_LEVEL_ERROR] = "ERROR",
@@ -36,13 +33,13 @@ static size_t bounded_length(const char *text, size_t maximum_length)
 
 error_code_t logging_init(void)
 {
-    if (log_mutex != NULL) {
+    if (log_mutex.handle != NULL) {
         return ERROR_CODE_OK;
     }
 
-    log_mutex = xSemaphoreCreateMutexStatic(&log_mutex_storage);
-    if (log_mutex == NULL) {
-        return ERROR_CODE_NOT_READY;
+    const error_code_t result = freertos_mutex_init(&log_mutex);
+    if (result != ERROR_CODE_OK) {
+        return result;
     }
 
     log_output_init();
@@ -81,12 +78,13 @@ error_code_t logging_vwrite(log_level_t level, const char *format, va_list argum
         return ERROR_CODE_OK;
     }
 
-    if (log_mutex == NULL) {
+    if (log_mutex.handle == NULL) {
         return ERROR_CODE_NOT_READY;
     }
 
-    if (xSemaphoreTake(log_mutex, portMAX_DELAY) != pdTRUE) {
-        return ERROR_CODE_TIMEOUT;
+    const error_code_t lock_result = mutex_lock_forever(&log_mutex);
+    if (lock_result != ERROR_CODE_OK) {
+        return lock_result;
     }
 
     prefix_length = snprintf(buffer, sizeof(buffer), "[%s] ", level_names[level]);
@@ -100,11 +98,11 @@ error_code_t logging_vwrite(log_level_t level, const char *format, va_list argum
             buffer[length++] = '\n';
             buffer[length] = '\0';
             const error_code_t result = log_output_write(buffer, length);
-            (void)xSemaphoreGive(log_mutex);
+            (void)mutex_unlock(&log_mutex);
             return result;
         }
     }
 
-    (void)xSemaphoreGive(log_mutex);
+    (void)mutex_unlock(&log_mutex);
     return ERROR_CODE_IO;
 }

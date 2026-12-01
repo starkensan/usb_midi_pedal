@@ -2,7 +2,7 @@
 
 #include "freertos_timeout.h"
 
-error_code_t freertos_mutex_init(mutex_t *mutex)
+error_code_t freertos_mutex_init(rtos_mutex_t *mutex)
 {
     if (mutex == NULL) {
         return ERROR_CODE_INVALID_ARGUMENT;
@@ -12,7 +12,7 @@ error_code_t freertos_mutex_init(mutex_t *mutex)
     return mutex->handle != NULL ? ERROR_CODE_OK : ERROR_CODE_NOT_READY;
 }
 
-error_code_t mutex_lock(mutex_t *mutex, uint32_t timeout_ms)
+error_code_t mutex_lock(rtos_mutex_t *mutex, uint32_t timeout_ms)
 {
     if (mutex == NULL) {
         return ERROR_CODE_INVALID_ARGUMENT;
@@ -26,7 +26,20 @@ error_code_t mutex_lock(mutex_t *mutex, uint32_t timeout_ms)
                : ERROR_CODE_TIMEOUT;
 }
 
-error_code_t mutex_unlock(mutex_t *mutex)
+error_code_t mutex_lock_forever(rtos_mutex_t *mutex)
+{
+    if (mutex == NULL) {
+        return ERROR_CODE_INVALID_ARGUMENT;
+    }
+    if (mutex->handle == NULL) {
+        return ERROR_CODE_NOT_READY;
+    }
+
+    return xSemaphoreTake(mutex->handle, portMAX_DELAY) == pdPASS ? ERROR_CODE_OK
+                                                                   : ERROR_CODE_TIMEOUT;
+}
+
+error_code_t mutex_unlock(rtos_mutex_t *mutex)
 {
     if (mutex == NULL) {
         return ERROR_CODE_INVALID_ARGUMENT;

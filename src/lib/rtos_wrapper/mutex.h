@@ -12,10 +12,11 @@
 typedef struct {
     SemaphoreHandle_t handle;
     StaticSemaphore_t mutex_buffer;
-} mutex_t;
+} rtos_mutex_t;
 
-error_code_t freertos_mutex_init(mutex_t *mutex);
-error_code_t mutex_lock(mutex_t *mutex, uint32_t timeout_ms);
-error_code_t mutex_unlock(mutex_t *mutex);
+error_code_t freertos_mutex_init(rtos_mutex_t *mutex);
+error_code_t mutex_lock(rtos_mutex_t *mutex, uint32_t timeout_ms);
+error_code_t mutex_lock_forever(rtos_mutex_t *mutex);
+error_code_t mutex_unlock(rtos_mutex_t *mutex);
 
 #endif

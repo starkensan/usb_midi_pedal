@@ -1,96 +1,50 @@
 #include "state_machine.h"
 
-static const state_machine_state_handler_t *find_handler(const state_machine_t *machine,
-                                                          state_machine_state_t state)
-{
-    for (size_t index = 0U; index < machine->handler_count; ++index) {
-        if (machine->handlers[index].state == state) {
-            return &machine->handlers[index];
-        }
-    }
-
-    return NULL;
-}
-
-static bool handlers_are_valid(const state_machine_state_handler_t *handlers, size_t handler_count)
-{
-    for (size_t index = 0U; index < handler_count; ++index) {
-        if (handlers[index].callback == NULL) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-error_code_t state_machine_init(state_machine_t *machine,
-                                mailbox_t *mailbox,
-                                event_flags_t *event_flags,
-                                event_flags_bits_t state_changed_flags,
-                                const state_machine_state_handler_t *handlers,
-                                size_t handler_count,
+error_code_t state_machine_init(state_machine_t *machine, const void *table,
+                                size_t event_count, size_t state_count,
                                 state_machine_state_t initial_state)
 {
-    if ((machine == NULL) || (mailbox == NULL) || (event_flags == NULL) || (handlers == NULL)
-        || (handler_count == 0U) || !handlers_are_valid(handlers, handler_count)) {
+    if ((machine == NULL) || (table == NULL) || (event_count == 0U) || (state_count == 0U)) {
         return ERROR_CODE_INVALID_ARGUMENT;
     }
-    if ((state_changed_flags == 0U)
-        || ((state_changed_flags & ~EVENT_FLAGS_USER_BITS_MASK) != 0U)) {
+    if ((initial_state >= state_count) || (state_count > SIZE_MAX / sizeof(state_machine_cell_t))
+        || (event_count > SIZE_MAX / (state_count * sizeof(state_machine_cell_t)))) {
         return ERROR_CODE_OUT_OF_RANGE;
     }
-
-    machine->mailbox = mailbox;
-    machine->event_flags = event_flags;
-    machine->state_changed_flags = state_changed_flags;
-    machine->handlers = handlers;
-    machine->handler_count = handler_count;
-    machine->current_state = initial_state;
-
-    return find_handler(machine, initial_state) != NULL ? ERROR_CODE_OK : ERROR_CODE_INVALID_ARGUMENT;
+    const state_machine_cell_t (*cells)[state_count] = table;
+    for (size_t event = 0U; event < event_count; ++event) {
+        for (size_t state = 0U; state < state_count; ++state) {
+            if (cells[event][state].transition && (cells[event][state].next_state >= state_count)) {
+                return ERROR_CODE_OUT_OF_RANGE;
+            }
+        }
+    }
+    machine->table = table;
+    machine->event_count = event_count;
+    machine->state_count = state_count;
+    atomic_init(&machine->current_state, initial_state);
+    return ERROR_CODE_OK;
 }
 
-error_code_t state_machine_process_next(state_machine_t *machine, uint32_t timeout_ms)
+error_code_t state_machine_dispatch(state_machine_t *machine, state_machine_event_t event)
 {
-    state_machine_event_t event;
-    state_machine_state_t next_state;
-    const state_machine_state_handler_t *handler;
-    error_code_t result;
-
     if (machine == NULL) {
         return ERROR_CODE_INVALID_ARGUMENT;
     }
-    if ((machine->mailbox == NULL) || (machine->event_flags == NULL) || (machine->handlers == NULL)
-        || (machine->handler_count == 0U)) {
+    if ((machine->table == NULL) || (machine->state_count == 0U) || (machine->event_count == 0U)) {
         return ERROR_CODE_NOT_READY;
     }
-
-    result = mailbox_receive(machine->mailbox, &event, timeout_ms);
-    if (result != ERROR_CODE_OK) {
-        return result;
-    }
-
-    handler = find_handler(machine, machine->current_state);
-    if ((handler == NULL) || (handler->callback == NULL)) {
-        return ERROR_CODE_NOT_READY;
-    }
-
-    next_state = machine->current_state;
-    result = handler->callback(handler->context, machine->current_state, &event, &next_state);
-    if (result != ERROR_CODE_OK) {
-        return result;
-    }
-
-    if (next_state == machine->current_state) {
-        return ERROR_CODE_OK;
-    }
-
-    if (find_handler(machine, next_state) == NULL) {
+    state_machine_state_t current_state = atomic_load_explicit(&machine->current_state, memory_order_relaxed);
+    if ((event >= machine->event_count) || (current_state >= machine->state_count)) {
         return ERROR_CODE_OUT_OF_RANGE;
     }
-
-    machine->current_state = next_state;
-    return event_flags_set(machine->event_flags, machine->state_changed_flags);
+    const state_machine_cell_t (*cells)[machine->state_count] = machine->table;
+    const state_machine_cell_t *cell = &cells[event][current_state];
+    bool accepted = (cell->callback == NULL) || cell->callback(cell->parameter);
+    if (cell->transition && accepted) {
+        atomic_store_explicit(&machine->current_state, cell->next_state, memory_order_relaxed);
+    }
+    return ERROR_CODE_OK;
 }
 
 error_code_t state_machine_current_state(const state_machine_t *machine, state_machine_state_t *state)
@@ -98,7 +52,9 @@ error_code_t state_machine_current_state(const state_machine_t *machine, state_m
     if ((machine == NULL) || (state == NULL)) {
         return ERROR_CODE_INVALID_ARGUMENT;
     }
-
-    *state = machine->current_state;
+    if (machine->table == NULL) {
+        return ERROR_CODE_NOT_READY;
+    }
+    *state = atomic_load_explicit(&machine->current_state, memory_order_relaxed);
     return ERROR_CODE_OK;
 }

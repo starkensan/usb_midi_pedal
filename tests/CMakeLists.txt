@@ -115,8 +115,6 @@ add_test(NAME rtos_wrapper_test COMMAND rtos_wrapper_test)
 add_executable(state_machine_test
     state_machine/state_machine_test.c
     ${PROJECT_SOURCE_DIR}/src/lib/state_machine/state_machine.c
-    ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/event_flags.c
-    ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/mailbox.c
 )
 target_include_directories(state_machine_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks

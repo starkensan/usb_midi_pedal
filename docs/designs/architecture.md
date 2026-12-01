@@ -36,7 +36,7 @@ usb_midi_pedal/
 │     ├─ midi/
 │     ├─ preset/
 │     ├─ rtos_wrapper/     FreeRTOS APIとの唯一の境界
-│     └─ state_machine/    RTOS機能を利用する汎用状態機械
+│     └─ state_machine/    テーブル駆動の汎用状態機械
 ├─ tests/                   PC上で実行する単体テスト
 │  ├─ lib/
 │  ├─ drivers/
@@ -66,7 +66,7 @@ usb_midi_pedal/
 `lib/rtos_wrapper`に限定します。この層はタスク管理、待機、メールボックス、Event Flag、Semaphore、
 Mutex、タイマーを提供します。公開ヘッダーは必要な箇所でFreeRTOS型を使います。
 製品固有タスクの関数と処理は`app/tasks`に配置し、生成・削除・待機は`rtos_wrapper`のAPIを使います。
-`lib/state_machine`と`lib/logging`、FreeRTOS同期を必要とするドライバも同じAPIを利用します。
+`lib/logging`とFreeRTOS同期を必要とするドライバも同じAPIを利用します。
 `lib`から`drivers`への依存を許可し、`lib/logging`はログ出力ドライバを利用します。
 
 ### `drivers`
@@ -95,7 +95,6 @@ Pico SDKやFreeRTOS Kernelなど、プロジェクト外で開発される依存
 flowchart LR
     app[app] --> lib[lib]
     app --> drivers[drivers]
-    state_machine[lib/state_machine] --> rtos_wrapper[lib/rtos_wrapper]
     rtos_wrapper --> freertos
     logging[lib/logging] --> rtos_wrapper
     usb_midi[drivers/usb_midi] --> rtos_wrapper
@@ -120,7 +119,7 @@ flowchart LR
 - `lib/rtos_wrapper`はタスクの生成・削除とScheduler制御、待機、同期、メールボックス、タイマーのAPIを提供します。
 - `app/tasks`は製品固有のタスク関数と処理を所有し、タスク管理や待機には`lib/rtos_wrapper`を利用します。
 - `lib/logging`とFreeRTOS同期を必要とするドライバは、Mutexなどを`lib/rtos_wrapper`経由で利用します。
-- `lib/state_machine`は`lib/rtos_wrapper`を利用して、メールボックスとEvent Flagによる状態機械を提供します。
+- `lib/state_machine`はRTOSに依存しないテーブル駆動の状態機械を提供します。
 - Pico SDK APIは`drivers`と`board`内に閉じ込めます。
 - `app_controller`は設定の正本を、`runtime`は有効化済み設定のコピーと演奏中の状態を所有します。
 
@@ -135,7 +134,7 @@ flowchart LR
 | FreeRTOSの静的タスク生成、削除、スケジューラ制御 | `lib/rtos_wrapper/` |
 | FreeRTOS Event Group、Semaphore、Mutexを用いる同期機能 | `lib/rtos_wrapper/` |
 | FreeRTOSソフトウェアタイマー、タスク待機 | `lib/rtos_wrapper/` |
-| メールボックスとEvent Flagを用いる状態機械 | `lib/state_machine/` |
+| テーブル駆動の状態機械 | `lib/state_machine/` |
 | タスク間排他を伴う診断ログの整形 | `lib/logging/` |
 | USB CDCまたはUARTへのログ実出力 | `drivers/log_output/` |
 | MIDIメッセージの生成 | `lib/midi/` |

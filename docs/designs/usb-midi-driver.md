@@ -49,7 +49,7 @@ bool usb_midi_send_control_change(uint8_t channel, uint8_t controller, uint8_t v
 - `channel`は0から15、Program Changeの`program`、Control Changeの`controller`と`value`は0から127を受け付ける。
 - 値が範囲外の場合、またはTinyUSBの送信バッファへ全バイトを書き込めない場合は`false`を返す。
 - `usb_midi_service()`はタスク文脈からのみ呼び出し、ISRからは呼び出さない。
-- 送信、接続状態の取得、および`usb_midi_service()`は同一の静的FreeRTOSミューテックスで直列化する。したがって、実行時タスクから送信してもTinyUSB APIが並行実行されない。
+- 送信、接続状態の取得、および`usb_midi_service()`は同一の静的Mutexで直列化する。Mutex操作は`lib/rtos_wrapper`を経由し、ドライバからFreeRTOS APIを直接呼び出さない。したがって、実行時タスクから送信してもTinyUSB APIが並行実行されない。
 
 ## 処理フロー
 

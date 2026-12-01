@@ -74,7 +74,7 @@ error_code_t logging_write(log_level_t level, const char *format, ...);
 ## データ設計
 
 - ログ行は固定長256バイトのスタックバッファで作成する。長いメッセージは切り詰める。
-- ログ専用の静的 FreeRTOS mutex により、複数タスクの出力をログ行単位で直列化する。
+- `lib/rtos_wrapper`の静的Mutex APIにより、複数タスクの出力をログ行単位で直列化する。ログ層からFreeRTOS APIを直接呼び出さない。
 
 ## 処理フロー
 
@@ -95,7 +95,7 @@ sequenceDiagram
 
 - UART を選んだ場合は UART0 TX の GP28 を 115200 bit/s、8N1 で使用する。
 - UART の送信は完了まで待機するため、ログ多発経路では使用しない。
-- USB CDCはTinyUSB APIを直接使用する。USB MIDIドライバの静的FreeRTOSミューテックスにより、
+- USB CDCはTinyUSB APIを直接使用する。USB MIDIドライバが`lib/rtos_wrapper`のMutex APIを利用し、
   CDC送信とTinyUSBサービス処理を直列化する。
 - `app/tasks/usb_midi_task.c`が1 ms周期でTinyUSBを処理する複合デバイス共通の唯一のサービス・タスクである。
 - CDC送信バッファは256 byteとし、ログ行の最大長（256 byte）を一度に格納できるようにする。

@@ -41,10 +41,12 @@ add_test(NAME rgb_led_test COMMAND rgb_led_test)
 add_executable(usb_midi_test
     drivers/usb_midi_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/usb_midi/usb_midi.c
+    ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/mutex.c
 )
 target_include_directories(usb_midi_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks
     ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
 )
 target_link_libraries(usb_midi_test PRIVATE unity::framework)
 target_compile_options(usb_midi_test PRIVATE -Wall -Wextra -Werror)
@@ -97,6 +99,7 @@ add_executable(rtos_wrapper_test
     ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/mailbox.c
     ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/mutex.c
     ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/semaphore.c
+    ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/rtos_task.c
     ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/timer.c
 )
 target_include_directories(rtos_wrapper_test PRIVATE

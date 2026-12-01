@@ -1,38 +1,13 @@
-# RTOSイベント駆動ステートマシン 設計
-
-## 概要
-
-- 状態: 実装済み
-- 対応Issue: #68, #72, #74
-- 目的: `lib/rtos_wrapper`のmailboxのイベントを現在状態のコールバックへ配送し、状態遷移をEvent Flagで通知する。
-- 配置: `src/lib/state_machine/`。RTOS機能の抽象化ではなく、RTOS機能を利用する汎用モジュールとして配置する。
+# テーブル駆動ステートマシン設計
 
 ## 責務と依存関係
 
-```mermaid
-flowchart LR
-    producer[送信タスク] --> mailbox[lib/rtos_wrapper/mailbox]
-    mailbox --> machine[state_machine]
-    machine --> callback[状態コールバック]
-    machine --> flags[lib/rtos_wrapper/Event Flag]
-```
+`src/lib/state_machine/`は状態とイベントのIDからテーブルを参照し、コールバックの実行と状態遷移を行う。RTOSに依存せず、mailboxの受信と状態変化の通知は利用側が行う。
 
-## 公開インターフェース
+## 公開インターフェースと処理フロー
 
-```c
-typedef struct { uint32_t id; uintptr_t parameter; } state_machine_event_t;
-typedef error_code_t (*state_machine_callback_t)(void *context,
-                                                  state_machine_state_t current_state,
-                                                  const state_machine_event_t *event,
-                                                  state_machine_state_t *next_state);
-error_code_t state_machine_init(/* ... */);
-error_code_t state_machine_process_next(state_machine_t *machine, uint32_t timeout_ms);
-error_code_t state_machine_current_state(const state_machine_t *machine,
-                                         state_machine_state_t *state);
-```
+状態IDとイベントIDはそれぞれ0から始まる連続した整数とする。テーブルは行がイベント、列が現在状態の2次元配列で、利用側が使用中保持する。セルは`SM_CELL_N()`（何もしない）、`SM_CELL_T(state)`（遷移のみ）、`SM_CELL_C(fn, param)`（コールバックのみ）、`SM_CELL_B(state, fn, param)`（両方）で定義する。
 
-送信側は`state_machine_event_t`をmailboxへ送る。`state_machine_process_next`は1件受信して現在状態のコールバックを実行し、状態遷移時だけ指定Event Flagをセットする。状態ハンドラ配列は呼び出し側が静的に所有する。全APIと状態コールバックは`error_code_t`を返し、下位APIまたはコールバックの失敗コードはそのまま呼び出し元へ伝播する。
+初期化にはテーブル、行数、列数、初期状態を渡す。`state_machine_dispatch`はイベントIDを受け取り、対応セルのコールバックを状態更新前に実行する。コールバックはセルの`void *`パラメーターを受け取り、型と寿命は利用側が管理する。遷移を伴うセルでは、コールバックがないか`true`を返した場合に次状態へ更新し、`false`の場合は状態を変更しない。コールバックのみの場合も状態を変更しない。副作用の管理は利用側が行う。
 
-## 検証方法
-
-- Debugファームウェアをビルドし、FreeRTOSを直接利用するmailboxおよびEvent Flagとともにコンパイルできることを確認する。
+`state_machine_current_state`は現在状態を返す。テーブルのサイズ、初期状態、遷移先、イベントIDは範囲を検証する。各インスタンスの初期化、処理、状態参照は同一タスクから行い、コールバックから同じインスタンスを再入させない。

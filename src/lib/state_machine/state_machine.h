@@ -4,47 +4,35 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
 #include "error_code.h"
-#include "lib/rtos_wrapper/event_flags.h"
-#include "lib/rtos_wrapper/mailbox.h"
 
 typedef uint32_t state_machine_state_t;
+typedef uint32_t state_machine_event_t;
+typedef bool (*state_machine_callback_t)(void *parameter);
 
 typedef struct {
-    uint32_t id;
-    uintptr_t parameter;
-} state_machine_event_t;
-
-typedef error_code_t (*state_machine_callback_t)(void *context,
-                                                  state_machine_state_t current_state,
-                                                  const state_machine_event_t *event,
-                                                  state_machine_state_t *next_state);
-
-typedef struct {
-    state_machine_state_t state;
+    bool transition;
+    state_machine_state_t next_state;
     state_machine_callback_t callback;
-    void *context;
-} state_machine_state_handler_t;
+    void *parameter;
+} state_machine_cell_t;
+
+#define SM_CELL_N() { .transition = false, .next_state = 0U, .callback = NULL, .parameter = NULL }
+#define SM_CELL_T(state) { .transition = true, .next_state = (state), .callback = NULL, .parameter = NULL }
+#define SM_CELL_C(fn, param) { .transition = false, .next_state = 0U, .callback = (fn), .parameter = (param) }
+#define SM_CELL_B(state, fn, param) { .transition = true, .next_state = (state), .callback = (fn), .parameter = (param) }
 
 typedef struct {
-    mailbox_t *mailbox;
-    event_flags_t *event_flags;
-    event_flags_bits_t state_changed_flags;
-    const state_machine_state_handler_t *handlers;
-    size_t handler_count;
+    const void *table;
+    size_t event_count;
+    size_t state_count;
     state_machine_state_t current_state;
 } state_machine_t;
 
-error_code_t state_machine_init(state_machine_t *machine,
-                                mailbox_t *mailbox,
-                                event_flags_t *event_flags,
-                                event_flags_bits_t state_changed_flags,
-                                const state_machine_state_handler_t *handlers,
-                                size_t handler_count,
+error_code_t state_machine_init(state_machine_t *machine, const void *table,
+                                size_t event_count, size_t state_count,
                                 state_machine_state_t initial_state);
-error_code_t state_machine_process_next(state_machine_t *machine, uint32_t timeout_ms);
-error_code_t state_machine_current_state(const state_machine_t *machine,
-                                         state_machine_state_t *state);
+error_code_t state_machine_dispatch(state_machine_t *machine, state_machine_event_t event);
+error_code_t state_machine_current_state(const state_machine_t *machine, state_machine_state_t *state);
 
 #endif

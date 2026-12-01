@@ -3,9 +3,8 @@
 
 #include <stddef.h>
 
-#include "FreeRTOS.h"
-#include "semphr.h"
 #include "tusb.h"
+#include "lib/rtos_wrapper/mutex.h"
 
 enum {
     USB_MIDI_CABLE_NUMBER = 0U,
@@ -15,24 +14,22 @@ enum {
     MIDI_STATUS_CONTROL_CHANGE = 0xB0U,
 };
 
-static StaticSemaphore_t tinyusb_mutex_storage;
-static SemaphoreHandle_t tinyusb_mutex;
+static rtos_mutex_t tinyusb_mutex;
 
 bool usb_midi_tinyusb_try_lock(void)
 {
-    return tinyusb_mutex != NULL && xSemaphoreTake(tinyusb_mutex, 0U) == pdTRUE;
+    return mutex_lock(&tinyusb_mutex, 0U) == ERROR_CODE_OK;
 }
 
 void usb_midi_tinyusb_unlock(void)
 {
-    (void)xSemaphoreGive(tinyusb_mutex);
+    (void)mutex_unlock(&tinyusb_mutex);
 }
 
 bool usb_midi_init(void)
 {
-    if (tinyusb_mutex == NULL) {
-        tinyusb_mutex = xSemaphoreCreateMutexStatic(&tinyusb_mutex_storage);
-        if (tinyusb_mutex == NULL) {
+    if (tinyusb_mutex.handle == NULL) {
+        if (freertos_mutex_init(&tinyusb_mutex) != ERROR_CODE_OK) {
             return false;
         }
     }

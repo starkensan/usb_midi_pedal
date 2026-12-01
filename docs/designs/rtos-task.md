@@ -25,18 +25,23 @@
 
 ```mermaid
 flowchart LR
-    app[app] --> wrapper[app/tasks/rtos_task]
+    app[app] --> wrapper[lib/rtos_wrapper/rtos_task]
     wrapper --> freertos[FreeRTOS task API]
 ```
 
-- `app/tasks/rtos_task`は、呼び出し側が所有するスタック領域と内部の静的TCBを用いてタスクを作成する。FreeRTOS型を使うため`lib`には配置しない。
-- `app`はタスク関数、名前、優先度、引数およびスタック領域を指定する。
+- `lib/rtos_wrapper/rtos_task`は、呼び出し側が所有するスタック領域と内部の静的TCBを用いてタスクを作成する。FreeRTOSへ直接依存するコードはこの層に置く。
+- `app`はタスク関数、名前、優先度、引数およびスタック領域を指定し、タスクAPIを利用する。
+- `rtos_hooks.c`はFreeRTOSのstack-overflow hookを実装し、発生時に割り込みを停止して待機する。
 - モジュールはFreeRTOSの`task.h`と共通の`error_code.h`に依存する。
 
 ## 公開インターフェース
 
 ```c
 typedef void (*rtos_task_entry_t)(void *parameter);
+typedef StackType_t rtos_stack_word_t;
+typedef UBaseType_t rtos_task_priority_t;
+
+#define RTOS_TASK_PRIORITY_LOW ((rtos_task_priority_t)(tskIDLE_PRIORITY + 1U))
 
 typedef struct {
     TaskHandle_t handle;
@@ -47,10 +52,10 @@ error_code_t rtos_task_init(rtos_task_t *task);
 error_code_t rtos_task_create(rtos_task_t *task,
                               rtos_task_entry_t entry,
                               const char *name,
-                              StackType_t *stack_buffer,
+                              rtos_stack_word_t *stack_buffer,
                               size_t stack_depth,
                               void *parameter,
-                              UBaseType_t priority);
+                              rtos_task_priority_t priority);
 error_code_t rtos_scheduler_start(void);
 error_code_t rtos_task_delete(rtos_task_t *task);
 ```

@@ -1,4 +1,3 @@
-#include "FreeRTOS.h"
 #include <stdbool.h>
 
 #include "app/tasks/usb_midi_task.h"
@@ -7,7 +6,8 @@
 #include "drivers/usb_cdc/usb_cdc.h"
 #include "drivers/usb_midi/usb_midi.h"
 #include "lib/logging/logging.h"
-#include "app/tasks/rtos_task.h"
+#include "lib/rtos_wrapper/rtos_task.h"
+#include "lib/rtos_wrapper/delay.h"
 #include "pico/stdlib.h"
 
 enum {
@@ -16,7 +16,7 @@ enum {
 };
 
 static rtos_task_t heartbeat_task_state;
-static StackType_t heartbeat_task_stack[HEARTBEAT_TASK_STACK_WORDS];
+static rtos_stack_word_t heartbeat_task_stack[HEARTBEAT_TASK_STACK_WORDS];
 
 
 static void heartbeat_task(void *parameters)
@@ -28,18 +28,7 @@ static void heartbeat_task(void *parameters)
 
     for (;;) {
         rgb_led_toggle();
-        vTaskDelay(pdMS_TO_TICKS(HEARTBEAT_PERIOD_MS));
-    }
-}
-
-void vApplicationStackOverflowHook(TaskHandle_t task, char *task_name)
-{
-    (void)task;
-    (void)task_name;
-
-    taskDISABLE_INTERRUPTS();
-    for (;;) {
-        tight_loop_contents();
+        (void)rtos_delay_ms(HEARTBEAT_PERIOD_MS);
     }
 }
 
@@ -69,13 +58,12 @@ int main(void)
                          heartbeat_task_stack,
                          HEARTBEAT_TASK_STACK_WORDS,
                          NULL,
-                         tskIDLE_PRIORITY + 1)
+                         RTOS_TASK_PRIORITY_LOW)
         != ERROR_CODE_OK) {
         return 1;
     }
 
     const bool usb_midi_task_started = usb_midi_task_start();
-    configASSERT(usb_midi_task_started);
     if (!usb_midi_task_started) {
         return 1;
     }

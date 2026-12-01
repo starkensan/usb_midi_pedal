@@ -1,8 +1,8 @@
 #include "usb_midi_task.h"
 
-#include "FreeRTOS.h"
 #include "drivers/usb_midi/usb_midi.h"
-#include "app/tasks/rtos_task.h"
+#include "lib/rtos_wrapper/delay.h"
+#include "lib/rtos_wrapper/rtos_task.h"
 
 enum {
     USB_MIDI_TASK_STACK_WORDS = 256,
@@ -10,7 +10,7 @@ enum {
 };
 
 static rtos_task_t usb_midi_task_state;
-static StackType_t usb_midi_task_stack[USB_MIDI_TASK_STACK_WORDS];
+static rtos_stack_word_t usb_midi_task_stack[USB_MIDI_TASK_STACK_WORDS];
 
 static void usb_midi_task(void *parameters)
 {
@@ -18,7 +18,7 @@ static void usb_midi_task(void *parameters)
 
     for (;;) {
         usb_midi_service();
-        vTaskDelay(pdMS_TO_TICKS(USB_MIDI_SERVICE_PERIOD_MS));
+        (void)rtos_delay_ms(USB_MIDI_SERVICE_PERIOD_MS);
     }
 }
 
@@ -34,6 +34,6 @@ bool usb_midi_task_start(void)
                             usb_midi_task_stack,
                             USB_MIDI_TASK_STACK_WORDS,
                             NULL,
-                            tskIDLE_PRIORITY + 1)
+                            RTOS_TASK_PRIORITY_LOW)
         == ERROR_CODE_OK;
 }

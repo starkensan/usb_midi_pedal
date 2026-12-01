@@ -7,11 +7,12 @@
 #include "lib/rtos_wrapper/mailbox.h"
 #include "lib/rtos_wrapper/mutex.h"
 #include "lib/rtos_wrapper/semaphore.h"
-#include "app/tasks/rtos_task.h"
 #include "lib/rtos_wrapper/timer.h"
+#include "lib/rtos_wrapper/rtos_task.h"
 
 static BaseType_t queue_result;
 static BaseType_t semaphore_result;
+static TickType_t last_semaphore_timeout;
 static EventBits_t event_bits;
 static UBaseType_t queue_count;
 static TaskHandle_t current_task;
@@ -166,7 +167,7 @@ SemaphoreHandle_t xSemaphoreCreateCountingStatic(UBaseType_t maximum_count,
 BaseType_t xSemaphoreTake(SemaphoreHandle_t semaphore, uint32_t timeout)
 {
     (void)semaphore;
-    (void)timeout;
+    last_semaphore_timeout = timeout;
     return semaphore_result;
 }
 
@@ -217,6 +218,7 @@ void setUp(void)
 {
     queue_result = pdPASS;
     semaphore_result = pdPASS;
+    last_semaphore_timeout = 0U;
     event_bits = 0U;
     queue_count = 0U;
     current_task = NULL;
@@ -269,7 +271,7 @@ void test_mailbox_reports_result_codes_and_count(void)
 void test_semaphore_and_mutex_report_timeout(void)
 {
     semaphore_t semaphore = {0};
-    mutex_t mutex = {0};
+    rtos_mutex_t mutex = {0};
 
     TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE, semaphore_init(&semaphore, 0U, 0U));
     TEST_ASSERT_EQUAL(ERROR_CODE_OK, semaphore_init(&semaphore, 1U, 0U));
@@ -277,6 +279,9 @@ void test_semaphore_and_mutex_report_timeout(void)
     semaphore_result = pdFAIL;
     TEST_ASSERT_EQUAL(ERROR_CODE_TIMEOUT, semaphore_take(&semaphore, 0U));
     TEST_ASSERT_EQUAL(ERROR_CODE_TIMEOUT, mutex_lock(&mutex, 0U));
+    semaphore_result = pdPASS;
+    TEST_ASSERT_EQUAL(ERROR_CODE_OK, mutex_lock_forever(&mutex));
+    TEST_ASSERT_EQUAL(portMAX_DELAY, last_semaphore_timeout);
 }
 
 static void test_task_entry(void *parameter)
@@ -287,7 +292,7 @@ static void test_task_entry(void *parameter)
 void test_task_wrapper_creates_deletes_and_validates_lifecycle(void)
 {
     rtos_task_t task = {0};
-    StackType_t stack[4] = {0};
+    rtos_stack_word_t stack[4] = {0};
 
     TEST_ASSERT_EQUAL(ERROR_CODE_INVALID_ARGUMENT, rtos_task_init(NULL));
     TEST_ASSERT_EQUAL(ERROR_CODE_OK, rtos_task_init(&task));
@@ -308,8 +313,8 @@ void test_task_wrapper_rejects_self_deletion_in_all_scheduler_states(void)
 {
     rtos_task_t task = {0};
     rtos_task_t suspended_task = {0};
-    StackType_t stack[4] = {0};
-    StackType_t suspended_stack[4] = {0};
+    rtos_stack_word_t stack[4] = {0};
+    rtos_stack_word_t suspended_stack[4] = {0};
 
     TEST_ASSERT_EQUAL(ERROR_CODE_OK, rtos_task_create(&task, test_task_entry, "test", stack, 4U, NULL, 1U));
     current_task = task.handle;

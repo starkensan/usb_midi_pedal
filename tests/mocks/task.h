@@ -13,6 +13,7 @@ typedef void (*TaskFunction_t)(void *parameter);
 #define taskSCHEDULER_NOT_STARTED ((BaseType_t)0)
 #define taskSCHEDULER_SUSPENDED ((BaseType_t)1)
 #define taskSCHEDULER_RUNNING ((BaseType_t)2)
+#define tskIDLE_PRIORITY ((UBaseType_t)0U)
 
 TaskHandle_t xTaskCreateStatic(TaskFunction_t entry,
                                const char *name,

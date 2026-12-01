@@ -1,4 +1,4 @@
-#include "app/tasks/rtos_task.h"
+#include "rtos_task.h"
 
 #include <string.h>
 
@@ -15,16 +15,16 @@ error_code_t rtos_task_init(rtos_task_t *task)
 error_code_t rtos_task_create(rtos_task_t *task,
                               rtos_task_entry_t entry,
                               const char *name,
-                              StackType_t *stack_buffer,
+                              rtos_stack_word_t *stack_buffer,
                               size_t stack_depth,
                               void *parameter,
-                              UBaseType_t priority)
+                              rtos_task_priority_t priority)
 {
     if ((task == NULL) || (entry == NULL) || (name == NULL) || (stack_buffer == NULL)) {
         return ERROR_CODE_INVALID_ARGUMENT;
     }
     if ((stack_depth == 0U) || (stack_depth > (size_t)((configSTACK_DEPTH_TYPE)-1))
-        || (priority >= (UBaseType_t)configMAX_PRIORITIES)) {
+        || (priority >= (rtos_task_priority_t)configMAX_PRIORITIES)) {
         return ERROR_CODE_OUT_OF_RANGE;
     }
     if (task->handle != NULL) {

@@ -53,6 +53,19 @@ target_compile_options(usb_midi_test PRIVATE -Wall -Wextra -Werror)
 
 add_test(NAME usb_midi_test COMMAND usb_midi_test)
 
+add_executable(din_midi_test
+    drivers/din_midi_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/din_midi/din_midi.c
+)
+target_include_directories(din_midi_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(din_midi_test PRIVATE unity::framework)
+target_compile_options(din_midi_test PRIVATE -Wall -Wextra -Werror)
+
+add_test(NAME din_midi_test COMMAND din_midi_test)
+
 add_executable(usb_cdc_test
     drivers/usb_cdc_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/usb_cdc/usb_cdc.c

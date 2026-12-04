@@ -6,7 +6,9 @@
 typedef unsigned int uint;
 
 #define GPIO_OUT true
+#define GPIO_FUNC_UART 2U
 
+void gpio_set_function(uint gpio, uint function);
 void gpio_init(uint gpio);
 void gpio_put(uint gpio, bool value);
 void gpio_set_dir(uint gpio, bool out);

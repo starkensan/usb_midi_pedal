@@ -54,6 +54,7 @@ sequenceDiagram
 
 ## 検証方法
 
+- ホストテストでUART初期化、PC・CCの送信バイト列、範囲外と未初期化の拒否、送出完了待ちを確認する。
 - Program Change（2バイト）とControl Change（3バイト）の波形と受信内容を実機で確認する。
 - 初期化時の実際のbaud rateとUART0デバッグ出力への非干渉を確認する。
 

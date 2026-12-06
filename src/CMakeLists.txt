@@ -21,6 +21,7 @@ add_executable(usb_midi_pedal
     drivers/din_midi/din_midi.c
     drivers/display/sh1106.c
     drivers/display/ssd1306.c
+    drivers/expression/ads1015.c
     drivers/expression/mcp3421.c
     drivers/footswitch/pi_pedal_footswitch.c
     drivers/footswitch/footswitch.c
@@ -36,6 +37,7 @@ target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/drivers/debug_uart
     ${CMAKE_CURRENT_LIST_DIR}/drivers/din_midi
     ${CMAKE_CURRENT_LIST_DIR}/drivers/display
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/expression
     ${CMAKE_CURRENT_LIST_DIR}/drivers/flash_storage
     ${CMAKE_CURRENT_LIST_DIR}/drivers/footswitch
     ${CMAKE_CURRENT_LIST_DIR}/drivers/log_output

@@ -1,5 +1,6 @@
 #include <stdbool.h>
 
+#include "app/app_controller/app_controller.h"
 #include "app/tasks/usb_midi_task.h"
 #include "board/board_config.h"
 #include "board/input_i2c.h"
@@ -75,6 +76,11 @@ int main(void)
 
     const bool usb_midi_task_started = usb_midi_task_start();
     if (!usb_midi_task_started) {
+        return 1;
+    }
+
+    if (app_controller_start() != ERROR_CODE_OK) {
+        LOG_ERROR("App Controller start failed");
         return 1;
     }
 

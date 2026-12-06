@@ -130,18 +130,6 @@ target_compile_options(test_log_level PRIVATE -Wall -Wextra)
 
 add_test(NAME test_log_level COMMAND test_log_level)
 
-add_executable(app_state_machine_test
-    app/app_state_machine_test.c
-    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_state_machine.c
-)
-target_include_directories(app_state_machine_test PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/app/app_controller
-)
-target_link_libraries(app_state_machine_test PRIVATE unity::framework)
-target_compile_options(app_state_machine_test PRIVATE -Wall -Wextra -Werror)
-
-add_test(NAME app_state_machine_test COMMAND app_state_machine_test)
-
 add_executable(rtos_wrapper_test
     rtos_wrapper/rtos_wrapper_test.c
     ${PROJECT_SOURCE_DIR}/src/lib/rtos_wrapper/delay.c
@@ -202,3 +190,17 @@ target_include_directories(pi_pedal_input_test PRIVATE
 target_link_libraries(pi_pedal_input_test PRIVATE unity::framework)
 target_compile_options(pi_pedal_input_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME pi_pedal_input_test COMMAND pi_pedal_input_test)
+
+add_executable(app_controller_test
+    app/app_controller_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_controller.c
+    ${PROJECT_SOURCE_DIR}/src/lib/state_machine/state_machine.c
+)
+target_include_directories(app_controller_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(app_controller_test PRIVATE unity::framework)
+target_compile_options(app_controller_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME app_controller_test COMMAND app_controller_test)

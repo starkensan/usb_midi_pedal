@@ -143,6 +143,25 @@ bool midi_mapping_apply(
 
 この関数は実行状態を更新し、送信すべきPCまたはCCがある場合だけ`true`を返す。Runtimeは演奏有効時だけこの関数を呼ぶ。
 
+## メインシーケンサの起動処理
+
+Issue #101では、`main`から`app_controller_start()`を呼び、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App ControllerはPreset 1の初期設定を用意し、操作状態機械の`BOOT_COMPLETED`が返す`APPLY_PRESET`を実行する。設定はメールボックスで値としてRuntimeへ渡す。
+
+```mermaid
+sequenceDiagram
+    participant Controller as App Controller
+    participant Runtime
+    Controller->>Runtime: SET_CONFIG
+    Runtime-->>Controller: CONFIG_APPLIED
+    Controller->>Runtime: ENABLE_PERFORMANCE
+    Runtime-->>Controller: PERFORMANCE_ENABLED
+    Note over Controller: HOME_ACTIVEへ遷移
+```
+
+App Controllerは要求IDと応答種別を照合し、両方の要求が成功した時点で`HOME_ACTIVE`を確定する。通信エラー時は`BOOT`に留まりログを出す。各要求は直前の返信を確認してから送るため、メールボックスは要求・応答それぞれ1件分を確保する。Runtimeは設定を受け取るまで演奏を無効とし、設定反映や演奏有効化ではMIDIを送信しない。
+
+ホスト検証では初期設定と遷移を確認する。実機では起動ログで`HOME_ACTIVE`への到達を確認し、起動時のUSB MIDI無送信をMIDIモニターで確認する。
+
 ## データと保存
 
 `preset_t`は初期PC番号、6個のフットスイッチ割り当て、EXPのCC番号、MIDI最小・最大値、ADCキャリブレーション最小・最大値を持つ。フットスイッチ動作はPC絶対指定、PC Next、PC Previous、CCトグル、CCモーメンタリーのいずれかとする。本体共通設定はMIDIチャンネルと出力先（USB、DIN、両方）だけを持つ。

@@ -3,6 +3,7 @@
 Pimoroni Tiny 2040を使用した、拡張可能なUSB/DIN MIDIフットペダルのファームウェアプロジェクトです。
 
 現在は最小FreeRTOSファームウェアと、USB MIDI OUTおよびDIN MIDI OUTでのProgram Change、Control Change送信を実装済みです。DIN MIDI OUTの実機確認は未実施です。
+ADS1015 EXP入力ドライバは実装済みで、実機確認待ちです。
 
 ## 想定ハードウェア
 
@@ -108,3 +109,4 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [x] プロジェクト固有のピン定義
 - [x] USB MIDI OUT実装（Program Change、Control Change）
 - [x] DIN MIDI OUT実装（Program Change、Control Change）
+- [x] ADS1015 EXP入力ドライバ（実機確認待ち）

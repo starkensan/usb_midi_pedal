@@ -39,7 +39,7 @@ typedef struct
 extern const display_driver_t sh1106_driver;
 ```
 
-- 共通型は`drivers/display/display.h`、SH1106の実装選択は`drivers/display/sh1106.h`で公開する。利用側は`display_driver_t`を通じて操作し、将来のSSD1306実装も同じ型とフレーム形式を使用する。SSD1306自体の実装は本作業の対象外とする。
+- 共通型は`drivers/display/display.h`、SH1106の実装選択は`drivers/display/sh1106.h`で公開する。利用側は`display_driver_t`を通じて操作する。[SSD1306実装](ssd1306-driver.md)も同じ型とフレーム形式を使用する。
 - アドレスは基板設定の`BOARD_OLED_I2C_ADDRESS`を使用する（既定は`0x3C`）。`flush`はページ順の1024バイトを要求し、各バイトは下位ビットから下方向に並ぶ縦8画素を表す。
 - 転送元の所有権は呼び出し側にあり、同期転送終了まで有効にする。初期化と画面転送はNACK、不正引数、初期化前呼出しで`false`を返す。設定関数は初期化前には何もせず、転送エラーを呼び出し側へ返さない。
 - SH1106の132列RAMに対する128列の可視領域オフセットは2列としてドライバで吸収する。全操作は呼び出し側で直列化する。

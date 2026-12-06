@@ -16,6 +16,7 @@ add_executable(usb_midi_pedal
     drivers/debug_uart/debug_uart.c
     drivers/din_midi/din_midi.c
     drivers/display/sh1106.c
+    drivers/display/ssd1306.c
     drivers/usb_cdc/usb_cdc.c
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c

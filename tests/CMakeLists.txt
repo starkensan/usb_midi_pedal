@@ -78,6 +78,18 @@ target_link_libraries(sh1106_test PRIVATE unity::framework)
 target_compile_options(sh1106_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME sh1106_test COMMAND sh1106_test)
 
+add_executable(ssd1306_test
+    drivers/ssd1306_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/display/ssd1306.c
+)
+target_include_directories(ssd1306_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(ssd1306_test PRIVATE unity::framework)
+target_compile_options(ssd1306_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME ssd1306_test COMMAND ssd1306_test)
+
 add_executable(usb_cdc_test
     drivers/usb_cdc_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/usb_cdc/usb_cdc.c

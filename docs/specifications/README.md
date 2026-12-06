@@ -4,5 +4,6 @@
 
 - [ハードウェア仕様](hardware.md)
 - [ピン割り当て](pin_assignment.md)
+- [Pi_Pedal入力仕様と共通入力インターフェイス](pi-pedal-input.md)
 
 仕様には、採用部品、電気的な接続、GPIO割り当てなど、実装前提として確定した内容を記録する。設計上の判断や構成は[設計ドキュメント](../designs/README.md)で扱う。

@@ -13,6 +13,7 @@ add_executable(usb_midi_pedal
     lib/logging/log_level.c
     lib/logging/logging.c
     drivers/log_output/log_output.c
+    drivers/flash_storage/flash_storage.c
     drivers/rgb_led/rgb_led.c
     drivers/rotary_encoder/rotary_encoder.c
     drivers/debug_uart/debug_uart.c
@@ -31,6 +32,7 @@ target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/drivers/debug_uart
     ${CMAKE_CURRENT_LIST_DIR}/drivers/din_midi
     ${CMAKE_CURRENT_LIST_DIR}/drivers/display
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/flash_storage
     ${CMAKE_CURRENT_LIST_DIR}/drivers/log_output
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_cdc
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_midi
@@ -40,12 +42,17 @@ target_include_directories(usb_midi_pedal PRIVATE
 
 target_link_libraries(usb_midi_pedal PRIVATE
     pico_stdlib
+    pico_flash
     pico_unique_id
     FreeRTOS-Kernel-Static
     tinyusb_device
+    hardware_flash
     hardware_i2c
     hardware_uart
 )
+
+# FreeRTOS links pico_multicore on RP2040, but this firmware never starts core 1.
+target_compile_definitions(usb_midi_pedal PRIVATE PICO_FLASH_ASSUME_CORE1_SAFE=1)
 
 target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/inc

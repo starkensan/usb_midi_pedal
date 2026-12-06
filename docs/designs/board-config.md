@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - `board_config.h`は基板固有の定数を提供する。
-- `board_input_i2c_init()`は共有I2C1の通信速度、ピン機能、内部プルアップを設定する。起動時に`main()`から一度だけ呼び出す。
+- `board_input_i2c_init()`は共有I2C1の通信速度とピン機能を設定する。SDA/SCLには外部プルアップを使う。起動時に`main()`から一度だけ呼び出す。
 - デバイス固有のI2C通信は各ドライバが担う。
 - Pico SDKへの依存は`board`内に閉じ込める。
 

@@ -17,8 +17,8 @@ bool board_input_i2c_init(void)
 
     gpio_set_function(BOARD_INPUT_I2C_SDA_PIN, GPIO_FUNC_I2C);
     gpio_set_function(BOARD_INPUT_I2C_SCL_PIN, GPIO_FUNC_I2C);
-    gpio_pull_up(BOARD_INPUT_I2C_SDA_PIN);
-    gpio_pull_up(BOARD_INPUT_I2C_SCL_PIN);
+    gpio_disable_pulls(BOARD_INPUT_I2C_SDA_PIN);
+    gpio_disable_pulls(BOARD_INPUT_I2C_SCL_PIN);
     initialized = true;
     return true;
 }

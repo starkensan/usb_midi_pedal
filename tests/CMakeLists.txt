@@ -175,3 +175,17 @@ target_include_directories(rotary_encoder_test PRIVATE
 target_link_libraries(rotary_encoder_test PRIVATE unity::framework)
 target_compile_options(rotary_encoder_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME rotary_encoder_test COMMAND rotary_encoder_test)
+
+add_executable(pi_pedal_input_test
+    drivers/pi_pedal_input_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/expression/mcp3421.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/footswitch/pi_pedal_footswitch.c
+)
+target_include_directories(pi_pedal_input_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(pi_pedal_input_test PRIVATE unity::framework)
+target_compile_options(pi_pedal_input_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME pi_pedal_input_test COMMAND pi_pedal_input_test)

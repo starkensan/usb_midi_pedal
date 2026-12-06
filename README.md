@@ -92,6 +92,7 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [アーキテクチャ](docs/designs/architecture.md)：ディレクトリ構成、各層の責務、依存関係
 - [ハードウェア仕様](docs/specifications/hardware.md)：電源、入出力回路、使用部品
 - [ピン割り当て](docs/specifications/pin_assignment.md)：Tiny 2040のGPIO、I2C、UARTの割り当て
+- [Pi_Pedal入力仕様と共通入力インターフェイス](docs/specifications/pi-pedal-input.md)
 - [I2C ADC選定記録](docs/designs/adc-selection.md)：ADC候補の比較とADS1015採用理由
 - [DIN MIDI OUT UARTドライバ設計](docs/designs/din-midi-driver.md)：UART1からDIN MIDIへProgram ChangeとControl Changeを送信
 - 今後追加予定：プリセット、画面設計

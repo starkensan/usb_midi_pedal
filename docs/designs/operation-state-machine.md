@@ -3,7 +3,7 @@
 ## 概要
 
 - 状態: 実装済み
-- 対応Issue: #42
+- 対応Issue: #101
 - 目的: 通常操作、プリセット選択、設定操作の画面遷移と、Runtimeへ依頼する副作用を一元管理する。
 - 背景: Runtimeアーキテクチャで定義した状態遷移を、FreeRTOSおよびハードウェアに依存しないC11モジュールとして実装する。
 
@@ -27,37 +27,23 @@
 flowchart LR
     encoder[エンコーダー入力] --> controller[app_controller]
     runtime[Runtime完了通知] --> controller
-    controller --> machine[app_state_machine]
-    machine --> action[副作用要求]
-    action --> runtime
-    action --> storage[Flash保存]
+    controller --> machine[lib/state_machine]
+    controller --> runtime
 ```
 
-- `app_state_machine`は、現在状態とイベントから次状態および副作用を決定する。
-- `app_controller`は、返された副作用をRuntimeまたは保存処理へ送信し、完了時に対応するイベントを再投入する。
-- 本モジュールはC標準ライブラリ以外に依存せず、`src/app/app_controller/`に配置する。
+- App Controllerが製品固有の状態、イベント、遷移表を所有する。汎用ステートマシンが現在状態を保持し、遷移表に従って更新する。
+- 起動時の遷移コールバックは、Runtimeへ初期プリセットの適用と演奏有効化を要求する。Runtimeの応答が失敗した場合は遷移を拒否し、エラーを記録する。
+- エンコーダー、設定変更、保存のイベントと遷移先は設計に含める。各イベントの入力元と副作用の実行は今後接続する。
 
 ## 公開インターフェース
 
-```c
-app_state_t app_state_machine_initial_state(void);
-bool app_state_machine_transition(
-    app_state_t current_state,
-    app_state_event_t event,
-    app_state_transition_t *transition);
-```
-
-- 入力: 現在の`app_state_t`と、エンコーダー操作またはRuntime・保存処理の完了を表す`app_state_event_t`。
-- 出力: 処理済みの場合、`app_state_transition_t`に次状態と`app_state_action_t`を返す。
-- エラー処理: 不正な状態、イベント、またはNULLの出力先は`false`を返す。現在状態で処理できないイベントも`false`を返し、出力先を変更しない。
-- 所有権・ライフサイクル: 状態の保持と副作用の実行は呼び出し側の`app_controller`が担当する。状態機械は静的データおよび動的メモリを使用しない。
+- `app_controller_start()`はApp ControllerとRuntimeのタスクを生成する。
+- App Controllerは`state_machine_init()`で初期状態`BOOT`を指定し、`state_machine_dispatch()`で起動イベントを処理する。
 
 ## データ設計
 
-- `app_state_t`: `BOOT`、通常画面、設定画面と、非同期完了待ちを表す10状態。
-- `app_state_event_t`: 入力操作および副作用の成功・失敗を表す17イベント。
-- `app_state_action_t`: 呼び出し側が実行すべき副作用を表す6種別。
-- 永続化するデータ: なし。
+- 操作状態、イベント、遷移表はApp Controllerの内部データとする。
+- 永続化するデータはない。
 
 ## 処理フロー
 
@@ -93,7 +79,7 @@ stateDiagram-v2
 
 ## 検証方法
 
-- Unityの`app_state_machine_test`で、全ての主要遷移、副作用、失敗時の復帰、不正入力を検証する。
+- Unityのホストテストで、汎用ステートマシンの遷移とコールバック拒否、App Controllerの起動成功とRuntime応答失敗を検証する。
 - `cmake --preset host-tests`、`cmake --build --preset host-tests`、`ctest --test-dir build/host-tests --output-on-failure`を実行する。
 - `cmake --preset debug`と`cmake --build --preset debug`でファームウェアへの組込みを確認する。
 

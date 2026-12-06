@@ -184,6 +184,14 @@ void ui_init(ui_t *ui)
     }
 }
 
+static uint8_t selectable_preset_count(const ui_status_t *status)
+{
+    if (!status->available) {
+        return 0U;
+    }
+    return status->preset_count > UI_PRESET_COUNT ? UI_PRESET_COUNT : status->preset_count;
+}
+
 static bool visible_status_changed(const ui_screen_t *screen, const ui_status_t *old,
                                    const ui_status_t *status)
 {
@@ -199,8 +207,10 @@ static bool visible_status_changed(const ui_screen_t *screen, const ui_status_t 
     if (old->preset != status->preset) {
         return true;
     }
+    const bool expression_changed = old->expression_available != status->expression_available ||
+        (status->expression_available && old->expression != status->expression);
     return screen->id == UI_SCREEN_HOME &&
-        (old->program != status->program || old->expression != status->expression ||
+        (old->program != status->program || expression_changed ||
          old->toggle_mask != status->toggle_mask || old->momentary_mask != status->momentary_mask ||
          old->active_mask != status->active_mask || old->midi_error != status->midi_error);
 }
@@ -210,10 +220,18 @@ void ui_set_status(ui_t *ui, const ui_status_t *status)
     if (ui == NULL || status == NULL) {
         return;
     }
-    const bool changed = visible_status_changed(ui_stack_current(&ui->navigation), &ui->status, status);
+    const ui_screen_t *screen = ui_stack_current(&ui->navigation);
+    const bool changed = visible_status_changed(screen, &ui->status, status);
     ui->status = *status;
     if (changed) {
         ui->dirty = true;
+    }
+    if (screen != NULL && screen->id == UI_SCREEN_PRESET) {
+        const uint8_t count = selectable_preset_count(status);
+        if (count <= 1U || screen->view.preset > count) {
+            (void)ui_stack_pop(&ui->navigation);
+            ui->dirty = true;
+        }
     }
 }
 
@@ -283,10 +301,10 @@ static int32_t clamp(int64_t value, int32_t minimum, int32_t maximum)
     return (int32_t)value;
 }
 
-static uint8_t rotate_preset(uint8_t current, int16_t steps)
+static uint8_t rotate_preset(uint8_t current, int16_t steps, uint8_t count)
 {
-    const int index = ((int)current - 1 + steps) % UI_PRESET_COUNT;
-    return (uint8_t)((index < 0 ? index + UI_PRESET_COUNT : index) + 1);
+    const int32_t index = ((int32_t)current - 1 + steps) % count;
+    return (uint8_t)((index < 0 ? index + count : index) + 1);
 }
 
 static void handle_home_event(ui_t *ui, ui_screen_t *screen, const ui_event_t *event,
@@ -298,9 +316,13 @@ static void handle_home_event(ui_t *ui, ui_screen_t *screen, const ui_event_t *e
         begin_request(ui, command, UI_COMMAND_APPLY_PRESET);
         command->data.preset = screen->view.preset;
     } else if (event->kind == UI_EVENT_ROTATE && ui->status.available) {
+        const uint8_t count = selectable_preset_count(&ui->status);
         const uint8_t current = screen->id == UI_SCREEN_PRESET
             ? screen->view.preset : ui->status.preset;
-        const uint8_t next = rotate_preset(current, event->data.steps);
+        if (count <= 1U || current == 0U || current > count) {
+            return;
+        }
+        const uint8_t next = rotate_preset(current, event->data.steps, count);
         if (next != current) {
             if (screen->id == UI_SCREEN_HOME) {
                 (void)open_screen(ui, &(ui_screen_t){.id = UI_SCREEN_PRESET, .view.preset = next});

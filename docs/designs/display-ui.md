@@ -2,7 +2,7 @@
 
 ## 概要
 
-- UI基盤とエンコーダー入力の取り込みは実装済み。App Controller、Runtime、設定保存との接続は#54で追跡する。
+- UI基盤、エンコーダー、App Controllerへの配送、Runtimeの起動表示と演奏停止・再開を接続した。設定管理・Flash保存への接続は#54で追跡する。
 - 128×64のOLEDに演奏状態と設定画面を表示し、描画と画面操作をホストで検証できるようにする。
 - エンコーダー入力は実装済みのGPIOドライバを使用する。演奏Runtime、設定の正本とFlash保存は既存のRuntime設計に従って接続する。未実装の供給元はホストテストで代替する。
 
@@ -11,7 +11,6 @@
 ```mermaid
 flowchart LR
     input[入力タスク] --> app[App Controller / 操作状態FSM]
-    input -. 現在の起動構成 .-> ui[UI Task]
     runtime[演奏Runtime] --> app
     app -->|画面イベント・表示データ| ui[UI Task]
     ui -->|確定・保存等の要求| app
@@ -42,8 +41,8 @@ flowchart LR
 | View State | メニューはカーソルと先頭表示行、編集画面は編集対象、仮の値、編集中・応答待ちなどの動作状態を持つ。ペダル番号と設定項目IDをコンテキストとして渡し、同種の画面を共用する。 |
 | UI制御 | `ui_init`でルート画面を初期化する。`ui_handle_event`は回転・短押し・長押し、画面遷移許可、要求への応答を処理し、必要に応じて`ui_command_t`を返す。表示用スナップショットは`ui_set_status`で受け取る。`ui_needs_redraw`と`ui_mark_drawn`で描画要求を管理する。 |
 | Renderer | `ui_render`は現在の画面と表示用データを読み取り専用で受け取り、Canvasへ表示内容を書く。 |
-| UI Task | `ui_task_start`で表示ドライバとApp Controllerへの接続有無を指定する。`ui_task_post_event`で操作や応答を送り、`ui_task_publish_status`で最新の状態を通知する。App Controllerは`ui_task_receive_command`でUIからの要求を受け取る。 |
-| エンコーダータスク | `encoder_task_start`で操作イベントの配送先を指定する。現在の起動構成はUI Taskのイベントキューへ配送する。 |
+| UI Task | `ui_task_start`で表示ドライバとUIコマンドの送信先を指定する。UIは`app_controller_post_ui_command`から要求を送る。App Controllerは`ui_task_post_event`で操作と応答を送り、`ui_task_publish_status`で最新の状態を通知する。 |
+| エンコーダータスク | `encoder_task_start`で配送先として`app_controller_post_encoder_event`を指定し、App Controllerのメールボックスへ操作を送る。 |
 | Framebuffer | 1024バイトの1面をUI Taskが所有する。画素`(x, y)`のバイト位置は`128 * (y / 8) + x`、マスクは`1u << (y % 8)`。境界内の設定・取得、クリア、読み取り専用のバイト列参照を提供する。 |
 | OLED Driver | 両コントローラで`display_driver_t`を共用する。`flush`は1面のバイト列を同期転送し、呼出側は返却後に同じメモリを再利用できる。列オフセット等のデバイス差は各ドライバで吸収する。 |
 
@@ -57,7 +56,7 @@ flowchart LR
 
 操作と応答の送信に失敗した場合、入力側は確定・取消や応答を保持して再送する。受理されたコマンドごとにApp Controllerは最終結果を1件返す。UIは進行中の要求IDと対応する応答を処理する。
 
-App Controller未接続の起動構成では、UI Taskが設定などの要求をその場で拒否して応答待ちを解除する。接続後は入力をApp Controller経由に切り替え、演奏停止を確認してから設定画面へ進む。
+起動時はRuntimeで有効化を確認したPreset 1と初期PCを表示する。EXP値は初回サンプルを取得するまで未取得と表示する。長押しで要求を受けたApp ControllerはRuntimeの演奏停止を確認してから設定画面へ進める。設定を破棄して戻る場合は演奏再開の応答を待つ。複数プリセットの適用、設定値の編集・保存と初期化は設定管理側の接続後に有効になる。
 
 ## 処理フロー
 
@@ -68,7 +67,7 @@ App Controller未接続の起動構成では、UI Taskが設定などの要求�
 
 ## RTOSとハードウェア
 
-- スタックは画面6段、UI Task用スタックは2048バイト。イベント8件、コマンド4件、表示用スナップショット1件を静的に確保する。ISRが取得した入力は入力タスクを経由する。
+- スタックは画面6段、UI Task用スタックは2048バイト。App Controllerは入力イベントとUIコマンドのFIFOを8件、UI TaskはイベントFIFOを8件と表示用スナップショットを1件、静的に確保する。ISRが取得した入力は入力タスクを経由する。
 - 順序付きの操作・返信はFIFOに保持し、連続値は最新のスナップショットで上書きする。どちらの通知もUI Taskを起こす。フレーム開始間隔は35 ms以上。コマンド送信先が満杯の場合は送信失敗をUIに反映し、進行中の操作や編集値を維持する。
 - 起動時はSH1106を選ぶ。UI TaskはUSB MIDIより低い優先度で実行する。400 kHzの専用I2C0ではアドレスとページコマンドを含む全画面転送が約25 msかかる。書き込みごとに10 msのタイムアウトを設け、接続・転送失敗後は250 ms経過してから再初期化する。入力系は専用のI2C1を使う。
 - エンコーダーはOLED転送と独立して1 ms周期でポーリングする。ボタンはドライバ既定の100 msでデバウンスし、確定した押下から解放までが600 ms以上なら長押しとして扱う。送信は待機時間0で行い、送信できなかったボタン操作を最大2件保持して順に再送する。混雑時は回転よりボタン操作を優先する。
@@ -91,4 +90,4 @@ App Controller未接続の起動構成では、UI Taskが設定などの要求�
 
 ## 接続待ちの機能
 
-- App Controller経由の入力配送、演奏状態、設定確定・保存、RGB LEDの各種通知は、各機能の実装後に接続する。対応する作業の依存関係は[Issue #54](https://github.com/starkensan/usb_midi_pedal/issues/54)で管理する。
+- ペダルの演奏状態、プリセット管理、設定確定・保存、RGB LEDの各種通知は、各機能の実装後に接続する。対応する作業の依存関係は[Issue #54](https://github.com/starkensan/usb_midi_pedal/issues/54)で管理する。

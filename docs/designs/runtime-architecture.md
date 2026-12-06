@@ -75,7 +75,7 @@ stateDiagram-v2
 
 | タスク | 責務 | 相対優先度 | 将来の配置 |
 | --- | --- | --- | --- |
-| `expression_task` | ADS1015の変換完了処理、EXP値の正規化 | 高 | core1 |
+| `expression_task` | 基板に対応するEXPドライバから新規サンプルを取得し、EXP値を正規化 | 高 | core1 |
 | `runtime_task` | ペダルイベントの解釈、実行状態の更新 | 高 | core1 |
 | `midi_task` | USB保守、USB/DIN MIDI送信 | 高 | core1 |
 | `footswitch_task` | MCP23017読取り、デバウンス | 中 | core1 |
@@ -87,7 +87,7 @@ stateDiagram-v2
 
 | Queue | 長さ | 方針 |
 | --- | ---: | --- |
-| `encoder_event_queue` | 8 | 回転は集約し、短押し・長押しを優先する。 |
+| App Controller入力・UI要求 | 8 | 共通FIFOへ操作と要求を送る。エンコーダータスクは短押し・長押しを優先する。 |
 | `footswitch_event_queue` | 12 | デバウンス済みの押下・解放を保持する。 |
 | `expression_value_queue` | 1 | 常に最新の値で上書きする。 |
 | `runtime_command_queue` | 4 | コマンドを破棄しない。 |
@@ -95,7 +95,6 @@ stateDiagram-v2
 | `runtime_status_queue` | 1 | 最新の実行状態スナップショットで上書きする。 |
 | UI状態通知 | 1 | 最新の表示用スナップショットで上書きする。 |
 | UIイベント | 8 | 操作と応答をFIFOで渡す。論理入力の確定は入力タスクとApp Controllerが行う。 |
-| UIコマンド | 4 | プリセット適用、設定の確定・保存などの要求をApp Controllerへ渡す。 |
 
 ## 公開データ型と通信
 
@@ -146,13 +145,34 @@ bool midi_mapping_apply(
 
 この関数は実行状態を更新し、送信すべきPCまたはCCがある場合だけ`true`を返す。Runtimeは演奏有効時だけこの関数を呼ぶ。
 
+## メインシーケンサの起動処理
+
+Issue #101では、`main`から`app_controller_start()`を呼び、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App ControllerはPreset 1の初期設定を用意し、汎用ステートマシンに`BOOT_COMPLETED`を渡し、遷移コールバックで初期プリセットを適用する。設定はメールボックスで値としてRuntimeへ渡す。
+
+```mermaid
+sequenceDiagram
+    participant Controller as App Controller
+    participant Runtime
+    Controller->>Runtime: SET_CONFIG
+    Runtime-->>Controller: CONFIG_APPLIED
+    Controller->>Runtime: ENABLE_PERFORMANCE
+    Runtime-->>Controller: PERFORMANCE_ENABLED
+    Note over Controller: HOME_ACTIVEへ遷移
+```
+
+App Controllerは要求IDと応答種別を照合し、両方の要求が成功した時点で`HOME_ACTIVE`を確定する。通信エラー時は`BOOT`に留まりログを出す。各要求は直前の返信を確認してから送るため、メールボックスは要求・応答それぞれ1件分を確保する。Runtimeは設定を受け取るまで演奏を無効とし、設定反映や演奏有効化ではMIDIを送信しない。
+
+ホスト検証では初期設定と遷移を確認する。実機では起動ログで`HOME_ACTIVE`への到達を確認し、起動時のUSB MIDI無送信をMIDIモニターで確認する。
+
+OLEDへの接続では、App Controllerは起動完了後に設定済みのプリセット番号と初期PCをUIへ通知する。入力タスクの操作とUIの要求を同じFIFOで処理する。設定開始ではRuntimeの停止応答を受けて設定モードへ遷移し、破棄して戻るときは演奏再開を確認する。停止・再開の要求を送信できた場合は、対応する要求IDの結果を待つ。再開時はRuntimeが保持している設定を使う。設定の読取り・編集・保存・初期化は設定管理の接続後に提供する。[OLED画面と設定UI](display-ui.md)
+
 ## データと保存
 
-`preset_t`は初期PC番号、6個のフットスイッチ割り当て、EXPのCC番号、MIDI最小・最大値、ADCキャリブレーション最小・最大値を持つ。フットスイッチ動作はPC絶対指定、PC Next、PC Previous、CCトグル、CCモーメンタリーのいずれかとする。本体共通設定はMIDIチャンネルと出力先（USB、DIN、両方）だけを持つ。
+`preset_t`は初期PC番号、6個のフットスイッチ割り当て、EXPのCC番号、MIDI最小・最大値、ADCキャリブレーション最小・最大値（µV）を持つ。フットスイッチ動作はPC絶対指定、PC Next、PC Previous、CCトグル、CCモーメンタリーのいずれかとする。本体共通設定はMIDIチャンネルと出力先（USB、DIN、両方）だけを持つ。
 
 プリセット有効化時には、現在PC番号を初期PC番号へ戻し、CCトグルをOFF、モーメンタリーを解放状態へ戻す。EXPは現在位置を表示するが、プリセット確定だけでMIDIは送信しない。電源投入時は常にPreset 1を有効化し、MIDIは自動送信しない。
 
-安全な初期値は、MIDIチャンネル1、出力先USB、初期PC番号0、6個のフットスイッチすべてPC絶対指定のProgram 0、EXPのCC番号11およびMIDI範囲0〜127とする。EXPのADCキャリブレーション初期範囲は0〜2047とし、実機でのキャリブレーションを推奨する。
+安全な初期値は、MIDIチャンネル1、出力先USB、初期PC番号0、6個のフットスイッチすべてPC絶対指定のProgram 0、EXPのCC番号11およびMIDI範囲0〜127とする。EXPのADCキャリブレーション初期範囲には基板のADCのスケールを用いる。Tiny 2040では0〜4,094,000 µVとし、実機でのキャリブレーションを推奨する。
 
 Flashには本体設定と10個のプリセットだけを保存する。現在選択中のプリセット、現在PC番号、CC状態、EXP値は保存しない。保存レコードは`magic`、フォーマットバージョン、世代番号、ペイロード長、CRC32およびペイロードから構成し、2スロットへ交互に書き込む。起動時はCRCが正しい最も新しい世代を選び、両方無効または未対応形式なら安全な初期値を使う。
 

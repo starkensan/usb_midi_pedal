@@ -79,13 +79,17 @@ static void draw_home(canvas_t *canvas, const ui_t *ui)
     draw_number(canvas, 106, CONTENT_TOP, ui->status.preset, true);
     draw_switches(canvas, &ui->status);
 
-    const uint8_t value = ui->status.expression > MIDI_VALUE_MAX
-        ? MIDI_VALUE_MAX : ui->status.expression;
     canvas_text(canvas, 0, 43, "EXP", true);
-    draw_number(canvas, 24, 43, value, true);
     canvas_rect(canvas, EXPRESSION_BAR_X, 43, EXPRESSION_BAR_WIDTH, EXPRESSION_BAR_HEIGHT, true);
-    const int fill = (value * (EXPRESSION_BAR_WIDTH - 2)) / MIDI_VALUE_MAX;
-    canvas_fill_rect(canvas, EXPRESSION_BAR_X + 1, 44, fill, EXPRESSION_BAR_HEIGHT - 2, true);
+    if (ui->status.expression_available) {
+        const uint8_t value = ui->status.expression > MIDI_VALUE_MAX
+            ? MIDI_VALUE_MAX : ui->status.expression;
+        draw_number(canvas, 24, 43, value, true);
+        const int fill = (value * (EXPRESSION_BAR_WIDTH - 2)) / MIDI_VALUE_MAX;
+        canvas_fill_rect(canvas, EXPRESSION_BAR_X + 1, 44, fill, EXPRESSION_BAR_HEIGHT - 2, true);
+    } else {
+        canvas_text(canvas, 24, 43, "--", true);
+    }
     draw_footer(canvas, ui, ui->status.midi_error ? "MIDI send error" : "Hold: settings");
 }
 

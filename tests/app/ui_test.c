@@ -154,7 +154,7 @@ static void test_preset_wraps_and_waits_for_application_status(void)
 {
     ui_t ui;
     ui_init(&ui);
-    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 1});
+    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 1, .preset_count = UI_PRESET_COUNT});
     (void)rotate(&ui, -1);
     TEST_ASSERT_EQUAL_INT(UI_SCREEN_PRESET, current(&ui)->id);
     TEST_ASSERT_EQUAL_UINT8(10, current(&ui)->view.preset);
@@ -165,8 +165,41 @@ static void test_preset_wraps_and_waits_for_application_status(void)
     (void)respond(&ui, apply.request_id, true);
     TEST_ASSERT_EQUAL_INT(UI_SCREEN_HOME, current(&ui)->id);
     TEST_ASSERT_EQUAL_UINT8(1, ui.status.preset);
-    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 10});
+    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 10, .preset_count = UI_PRESET_COUNT});
     TEST_ASSERT_EQUAL_UINT8(10, ui.status.preset);
+}
+
+static void test_preset_selection_respects_the_available_catalog(void)
+{
+    ui_t ui;
+    ui_init(&ui);
+    ui_status_t status = {.available = true, .preset = 1U};
+    ui_set_status(&ui, &status);
+    (void)rotate(&ui, -1);
+    TEST_ASSERT_EQUAL(UI_SCREEN_HOME, current(&ui)->id);
+    status.preset_count = 1U;
+    ui_set_status(&ui, &status);
+    (void)rotate(&ui, -1);
+    TEST_ASSERT_EQUAL(UI_SCREEN_HOME, current(&ui)->id);
+
+    status.preset_count = 3U;
+    ui_set_status(&ui, &status);
+    (void)rotate(&ui, -1);
+    TEST_ASSERT_EQUAL(UI_SCREEN_PRESET, current(&ui)->id);
+    TEST_ASSERT_EQUAL_UINT8(3U, current(&ui)->view.preset);
+    ui_mark_drawn(&ui);
+    status.preset_count = 2U;
+    ui_set_status(&ui, &status);
+    TEST_ASSERT_TRUE(ui_needs_redraw(&ui));
+    TEST_ASSERT_EQUAL(UI_SCREEN_HOME, current(&ui)->id);
+
+    status.preset_count = UINT8_MAX;
+    ui_set_status(&ui, &status);
+    (void)rotate(&ui, -1);
+    TEST_ASSERT_EQUAL_UINT8(UI_PRESET_COUNT, current(&ui)->view.preset);
+    status.available = false;
+    ui_set_status(&ui, &status);
+    TEST_ASSERT_EQUAL(UI_SCREEN_HOME, current(&ui)->id);
 }
 
 static void test_editor_clamps_preserves_rejected_draft_and_confirms(void)
@@ -301,8 +334,23 @@ static void test_dirty_tracks_visible_changes_and_renderer_only_reads_ui(void)
     TEST_ASSERT_TRUE(ui_needs_redraw(&ui));
     TEST_ASSERT_FALSE(framebuffer_get_pixel(&framebuffer, 95, 46));
     ui_mark_drawn(&ui);
+    ui_status_t unavailable_expression = {
+        .available = true, .preset = 1U, .preset_count = 1U, .program = 7U,
+        .expression = 127U,
+    };
+    ui_set_status(&ui, &unavailable_expression);
+    framebuffer_clear(&framebuffer);
+    ui_render(&canvas, &ui);
+    TEST_ASSERT_TRUE(framebuffer_get_pixel(&framebuffer, 26, 46));
+    TEST_ASSERT_FALSE(framebuffer_get_pixel(&framebuffer, 95, 46));
+    TEST_ASSERT_TRUE(framebuffer_get_pixel(&framebuffer, 49, 46));
+    ui_mark_drawn(&ui);
+    unavailable_expression.expression = 0U;
+    ui_set_status(&ui, &unavailable_expression);
+    TEST_ASSERT_FALSE(ui_needs_redraw(&ui));
     const ui_status_t playing = {
-        .available = true, .preset = 1, .program = 7, .expression = 127,
+        .available = true, .preset = 1, .preset_count = 1U, .program = 7,
+        .expression_available = true, .expression = 127,
     };
     ui_set_status(&ui, &playing);
     TEST_ASSERT_TRUE(ui_needs_redraw(&ui));
@@ -316,7 +364,7 @@ static void test_dirty_tracks_visible_changes_and_renderer_only_reads_ui(void)
     TEST_ASSERT_FALSE(ui_needs_redraw(&ui));
     enter_settings(&ui);
     ui_mark_drawn(&ui);
-    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 1, .program = 3});
+    ui_set_status(&ui, &(ui_status_t){.available = true, .preset = 1, .preset_count = 1U, .program = 3});
     TEST_ASSERT_FALSE(ui_needs_redraw(&ui));
     framebuffer_clear(&framebuffer);
     ui_render(&canvas, &ui);
@@ -334,6 +382,7 @@ int main(void)
     RUN_TEST(test_settings_waits_for_matching_performance_stop_response);
     RUN_TEST(test_menu_navigation_transmits_footswitch_and_restores_scroll);
     RUN_TEST(test_preset_wraps_and_waits_for_application_status);
+    RUN_TEST(test_preset_selection_respects_the_available_catalog);
     RUN_TEST(test_editor_clamps_preserves_rejected_draft_and_confirms);
     RUN_TEST(test_editor_cancel_discards_draft_and_uses_fresh_value);
     RUN_TEST(test_malformed_edit_reply_can_cancel_backend_edit_session);

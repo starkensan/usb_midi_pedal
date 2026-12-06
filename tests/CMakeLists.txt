@@ -66,6 +66,19 @@ target_compile_options(din_midi_test PRIVATE -Wall -Wextra -Werror)
 
 add_test(NAME din_midi_test COMMAND din_midi_test)
 
+add_executable(ads1015_test
+    drivers/ads1015_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/expression/ads1015.c
+)
+target_include_directories(ads1015_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(ads1015_test PRIVATE unity::framework)
+target_compile_options(ads1015_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME ads1015_test COMMAND ads1015_test)
+
 add_executable(sh1106_test
     drivers/sh1106_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/display/sh1106.c
@@ -116,18 +129,6 @@ target_link_libraries(test_log_level PRIVATE unity::framework)
 target_compile_options(test_log_level PRIVATE -Wall -Wextra)
 
 add_test(NAME test_log_level COMMAND test_log_level)
-
-add_executable(app_state_machine_test
-    app/app_state_machine_test.c
-    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_state_machine.c
-)
-target_include_directories(app_state_machine_test PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/app/app_controller
-)
-target_link_libraries(app_state_machine_test PRIVATE unity::framework)
-target_compile_options(app_state_machine_test PRIVATE -Wall -Wextra -Werror)
-
-add_test(NAME app_state_machine_test COMMAND app_state_machine_test)
 
 add_executable(rtos_wrapper_test
     rtos_wrapper/rtos_wrapper_test.c
@@ -188,7 +189,6 @@ set(ui_sources ${graphics_sources}
 )
 add_executable(ui_test app/ui_test.c ${ui_sources})
 add_executable(ui_task_test app/ui_task_test.c ${ui_sources}
-    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_state_machine.c
     ${PROJECT_SOURCE_DIR}/src/app/tasks/ui_task.c
 )
 add_executable(encoder_task_test
@@ -197,6 +197,7 @@ add_executable(encoder_task_test
     ${PROJECT_SOURCE_DIR}/src/drivers/rotary_encoder/rotary_encoder.c
     ${PROJECT_SOURCE_DIR}/src/lib/input/rotary_encoder_input.c
 )
+add_executable(runtime_test app/runtime_test.c)
 target_include_directories(ui_task_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks
     ${PROJECT_SOURCE_DIR}/src/inc
@@ -205,8 +206,12 @@ target_include_directories(encoder_task_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks
     ${PROJECT_SOURCE_DIR}/src/inc
 )
+target_include_directories(runtime_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
 
-foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test)
+foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test runtime_test)
     target_include_directories(${test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
     target_link_libraries(${test_target} PRIVATE unity::framework)
     target_compile_options(${test_target} PRIVATE -Wall -Wextra -Werror)
@@ -214,3 +219,32 @@ foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_tes
 endforeach()
 
 add_test(NAME ui_task_without_controller_test COMMAND ui_task_test offline)
+add_test(NAME ui_task_command_queue_full_test COMMAND ui_task_test full)
+
+add_executable(pi_pedal_input_test
+    drivers/pi_pedal_input_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/expression/mcp3421.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/footswitch/pi_pedal_footswitch.c
+)
+target_include_directories(pi_pedal_input_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(pi_pedal_input_test PRIVATE unity::framework)
+target_compile_options(pi_pedal_input_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME pi_pedal_input_test COMMAND pi_pedal_input_test)
+
+add_executable(app_controller_test
+    app/app_controller_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_controller.c
+    ${PROJECT_SOURCE_DIR}/src/lib/state_machine/state_machine.c
+)
+target_include_directories(app_controller_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(app_controller_test PRIVATE unity::framework)
+target_compile_options(app_controller_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME app_controller_test COMMAND app_controller_test)

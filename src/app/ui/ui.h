@@ -115,7 +115,10 @@ const ui_screen_t *ui_stack_current(const ui_screen_stack_t *stack);
 typedef struct {
     bool available;
     uint8_t preset;
+    /* Selectable preset numbers run from 1 through preset_count. */
+    uint8_t preset_count;
     uint8_t program;
+    bool expression_available;
     uint8_t expression;
     /* Low six bits correspond to footswitches 1 through 6. */
     uint8_t toggle_mask;

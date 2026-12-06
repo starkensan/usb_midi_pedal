@@ -8,6 +8,8 @@
 
 本書は、製品要件を満たすために確定した電気仕様を記録する。GPIO番号の詳細は[ピン割り当て](pin_assignment.md)、I2C ADCの選定経緯は[ADC選定](../designs/adc-selection.md)を参照する。
 
+本書の電気仕様はTiny 2040構成に適用する。Pi_Pedalの入力回路は[Pi_Pedal入力仕様](pi-pedal-input.md)を参照する。
+
 ## 電源
 
 - 電源入力はTiny 2040基板上のUSB-C端子のVBUS（5 V）のみとする。

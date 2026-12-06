@@ -1,5 +1,6 @@
 add_executable(usb_midi_pedal
     main.c
+    board/input_i2c.c
     lib/rtos_wrapper/event_flags.c
     lib/rtos_wrapper/mailbox.c
     lib/rtos_wrapper/mutex.c
@@ -15,16 +16,22 @@ add_executable(usb_midi_pedal
     lib/logging/log_level.c
     lib/logging/logging.c
     drivers/log_output/log_output.c
+    drivers/flash_storage/flash_storage.c
     drivers/rgb_led/rgb_led.c
     drivers/rotary_encoder/rotary_encoder.c
     drivers/debug_uart/debug_uart.c
     drivers/din_midi/din_midi.c
     drivers/display/sh1106.c
     drivers/display/ssd1306.c
+    drivers/expression/ads1015.c
+    drivers/expression/mcp3421.c
+    drivers/footswitch/pi_pedal_footswitch.c
+    drivers/footswitch/footswitch.c
     drivers/usb_cdc/usb_cdc.c
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
-    app/app_controller/app_state_machine.c
+    app/app_controller/app_controller.c
+    app/runtime/runtime.c
     app/ui/ui.c
     app/ui/ui_renderer.c
     app/tasks/encoder_task.c
@@ -37,6 +44,9 @@ target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/drivers/debug_uart
     ${CMAKE_CURRENT_LIST_DIR}/drivers/din_midi
     ${CMAKE_CURRENT_LIST_DIR}/drivers/display
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/expression
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/flash_storage
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/footswitch
     ${CMAKE_CURRENT_LIST_DIR}/drivers/log_output
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_cdc
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_midi
@@ -46,12 +56,17 @@ target_include_directories(usb_midi_pedal PRIVATE
 
 target_link_libraries(usb_midi_pedal PRIVATE
     pico_stdlib
+    pico_flash
     pico_unique_id
     FreeRTOS-Kernel-Static
     tinyusb_device
+    hardware_flash
     hardware_i2c
     hardware_uart
 )
+
+# FreeRTOS links pico_multicore on RP2040, but this firmware never starts core 1.
+target_compile_definitions(usb_midi_pedal PRIVATE PICO_FLASH_ASSUME_CORE1_SAFE=1)
 
 target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/inc

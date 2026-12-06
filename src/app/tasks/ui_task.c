@@ -11,7 +11,6 @@
 enum {
     UI_TASK_STACK_WORDS = 512,
     UI_EVENT_CAPACITY = 8,
-    UI_COMMAND_CAPACITY = 4,
     UI_MAIL_AVAILABLE = 1,
     /* Leave one tick of margin to keep the 30 Hz cap between tick boundaries. */
     UI_FRAME_INTERVAL_MS = 35,
@@ -22,16 +21,14 @@ typedef struct {
     rtos_task_t task;
     rtos_stack_word_t stack[UI_TASK_STACK_WORDS];
     mailbox_t events;
-    mailbox_t commands;
     mailbox_t status;
     event_flags_t wake;
     ui_event_t event_storage[UI_EVENT_CAPACITY];
-    ui_command_t command_storage[UI_COMMAND_CAPACITY];
     ui_status_t status_storage;
     ui_t ui;
     framebuffer_t framebuffer;
     const display_driver_t *driver;
-    bool controller_connected;
+    ui_command_sink_t command_sink;
     bool started;
 } ui_task_context_t;
 
@@ -53,8 +50,7 @@ static void process_mail(ui_task_context_t *context)
         ui_command_t command;
         ui_handle_event(&context->ui, &event, &command);
         if (command.kind != UI_COMMAND_NONE
-            && (!context->controller_connected
-                || mailbox_send(&context->commands, &command, 0U) != ERROR_CODE_OK)) {
+            && (context->command_sink == NULL || context->command_sink(&command) != ERROR_CODE_OK)) {
             const ui_event_t rejected = {
                 .kind = UI_EVENT_REPLY,
                 .data.reply = {
@@ -117,7 +113,7 @@ static void run_ui(void *parameter)
     }
 }
 
-bool ui_task_start(const display_driver_t *driver, bool controller_connected)
+bool ui_task_start(const display_driver_t *driver, ui_command_sink_t command_sink)
 {
     if (ui_task_state.started || driver == NULL || driver->init == NULL || driver->flush == NULL) {
         return false;
@@ -125,8 +121,6 @@ bool ui_task_start(const display_driver_t *driver, bool controller_connected)
 
     if (mailbox_init(&ui_task_state.events, ui_task_state.event_storage, UI_EVENT_CAPACITY,
                      sizeof(ui_event_t)) != ERROR_CODE_OK
-        || mailbox_init(&ui_task_state.commands, ui_task_state.command_storage, UI_COMMAND_CAPACITY,
-                        sizeof(ui_command_t)) != ERROR_CODE_OK
         || mailbox_init(&ui_task_state.status, &ui_task_state.status_storage, 1U,
                         sizeof(ui_status_t)) != ERROR_CODE_OK
         || event_flags_init(&ui_task_state.wake) != ERROR_CODE_OK
@@ -135,7 +129,7 @@ bool ui_task_start(const display_driver_t *driver, bool controller_connected)
     }
 
     ui_task_state.driver = driver;
-    ui_task_state.controller_connected = controller_connected;
+    ui_task_state.command_sink = command_sink;
     ui_task_state.started = rtos_task_create(&ui_task_state.task, run_ui, "ui", ui_task_state.stack,
                                            UI_TASK_STACK_WORDS, &ui_task_state,
                                            RTOS_TASK_PRIORITY_BACKGROUND) == ERROR_CODE_OK;
@@ -153,14 +147,6 @@ error_code_t ui_task_post_event(const ui_event_t *event, uint32_t timeout_ms)
         (void)event_flags_set(&ui_task_state.wake, UI_MAIL_AVAILABLE);
     }
     return result;
-}
-
-error_code_t ui_task_receive_command(ui_command_t *command, uint32_t timeout_ms)
-{
-    if (!ui_task_state.started || !ui_task_state.controller_connected) {
-        return ERROR_CODE_NOT_READY;
-    }
-    return mailbox_receive(&ui_task_state.commands, command, timeout_ms);
 }
 
 error_code_t ui_task_publish_status(const ui_status_t *status)

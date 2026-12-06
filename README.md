@@ -3,6 +3,7 @@
 Pimoroni Tiny 2040を使用した、拡張可能なUSB/DIN MIDIフットペダルのファームウェアプロジェクトです。
 
 現在は最小FreeRTOSファームウェアと、USB MIDI OUTおよびDIN MIDI OUTでのProgram Change、Control Change送信を実装済みです。DIN MIDI OUTの実機確認は未実施です。
+ADS1015 EXP入力ドライバは実装済みで、実機確認待ちです。
 
 ## 想定ハードウェア
 
@@ -92,10 +93,11 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [アーキテクチャ](docs/designs/architecture.md)：ディレクトリ構成、各層の責務、依存関係
 - [ハードウェア仕様](docs/specifications/hardware.md)：電源、入出力回路、使用部品
 - [ピン割り当て](docs/specifications/pin_assignment.md)：Tiny 2040のGPIO、I2C、UARTの割り当て
+- [Pi_Pedal入力仕様と共通入力インターフェイス](docs/specifications/pi-pedal-input.md)
 - [I2C ADC選定記録](docs/designs/adc-selection.md)：ADC候補の比較とADS1015採用理由
 - [DIN MIDI OUT UARTドライバ設計](docs/designs/din-midi-driver.md)：UART1からDIN MIDIへProgram ChangeとControl Changeを送信
 - [OLED画面と設定UI](docs/designs/display-ui.md)
-- 今後追加予定：App Controllerへの入力配送、演奏Runtime、プリセット・設定保存
+- 今後追加予定：ペダル入力の演奏Runtimeへの接続、プリセット管理、設定編集・保存
 
 ## 現在の状態
 
@@ -109,4 +111,5 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [x] USB MIDI OUT実装（Program Change、Control Change）
 - [x] DIN MIDI OUT実装（Program Change、Control Change）
 - [x] OLED描画、画面遷移、設定UIのホストテストとSH1106 UIタスクの組み込み
-- [x] エンコーダーの回転・短押し・長押しをUIイベントへ変換
+- [x] エンコーダーとUIのApp Controllerへの接続、演奏停止確認後の設定メニュー表示
+- [x] ADS1015 EXP入力ドライバ（実機確認待ち）

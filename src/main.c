@@ -1,10 +1,13 @@
 #include <stdbool.h>
 
+#include "app/app_controller/app_controller.h"
 #include "app/tasks/encoder_task.h"
 #include "app/tasks/ui_task.h"
 #include "app/tasks/usb_midi_task.h"
 #include "board/board_config.h"
+#include "board/input_i2c.h"
 #include "drivers/display/sh1106.h"
+#include "drivers/footswitch/mcp23017_footswitch.h"
 #include "drivers/rgb_led/rgb_led.h"
 #include "drivers/usb_cdc/usb_cdc.h"
 #include "drivers/usb_midi/usb_midi.h"
@@ -37,6 +40,10 @@ static void heartbeat_task(void *parameters)
 
 int main(void)
 {
+    if (!board_input_i2c_init()) {
+        return 1;
+    }
+
     if (!usb_midi_init()) {
         return 1;
     }
@@ -51,6 +58,10 @@ int main(void)
 
     logging_init();
     LOG_INFO("USB MIDI Pedal starting");
+
+    if (mcp23017_footswitch_driver.init() != ERROR_CODE_OK) {
+        LOG_WARN("MCP23017 footswitch initialization failed");
+    }
 
     if (rtos_task_init(&heartbeat_task_state) != ERROR_CODE_OK) {
         return 1;
@@ -71,10 +82,14 @@ int main(void)
         return 1;
     }
 
-    const bool controller_connected = false;
-    if (!ui_task_start(&sh1106_driver, controller_connected)) {
+    if (app_controller_start() != ERROR_CODE_OK) {
+        LOG_ERROR("App Controller start failed");
+        return 1;
+    }
+
+    if (!ui_task_start(&sh1106_driver, app_controller_post_ui_command)) {
         LOG_WARN("OLED UI task unavailable");
-    } else if (!encoder_task_start(ui_task_post_event)) {
+    } else if (!encoder_task_start(app_controller_post_encoder_event)) {
         LOG_WARN("Rotary encoder task unavailable");
     }
 

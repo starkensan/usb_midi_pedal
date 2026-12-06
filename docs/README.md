@@ -12,6 +12,7 @@
 | 仕様 | [specifications/README.md](specifications/README.md) | 確定したハードウェア仕様とGPIO割り当て |
 | 設計 | [designs/README.md](designs/README.md) | アーキテクチャ、設計判断、機能・モジュールごとの設計 |
 | 作成済み | [designs/adc-selection.md](designs/adc-selection.md) | I2C ADC候補の比較とADS1015採用判断 |
+| 作成済み | [designs/expression-driver.md](designs/expression-driver.md) | ADS1015 EXP入力ドライバの設定、通知、読み出し |
 | 作成済み | [designs/runtime-architecture.md](designs/runtime-architecture.md) | 状態機械、タスク、モジュール境界、保存、将来のデュアルコア移行方針 |
 | 実装済み・実機検証待ち | [designs/din-midi-driver.md](designs/din-midi-driver.md) | UART1を使ったDIN MIDI OUTのProgram ChangeとControl Change送信 |
 | 作成済み | [designs/rtos-mailbox.md](designs/rtos-mailbox.md) | FreeRTOSタスク間で固定長メッセージを受け渡す静的メールボックス |
@@ -19,6 +20,7 @@
 | 作成済み | [designs/rtos-task.md](designs/rtos-task.md) | 静的タスクの生成、スケジューラ開始、削除を扱うRTOSラッパー |
 | 作成済み | [designs/rtos-timer-delay.md](designs/rtos-timer-delay.md) | 静的ソフトウェアタイマーとタスク待機 |
 | 作成済み | [designs/rtos-event-state-machine.md](designs/rtos-event-state-machine.md) | テーブル駆動の汎用ステートマシン |
+| 作成済み | [designs/footswitch-driver.md](designs/footswitch-driver.md) | MCP23017によるフットスイッチ入力 |
 | 作成済み | [designs/operation-state-machine.md](designs/operation-state-machine.md) | 操作状態の遷移と副作用の通知 |
 | 作成済み | [designs/wsl-usb-auto-attach.md](designs/wsl-usb-auto-attach.md) | WSLにUSBデバイスを継続的に自動attachする開発補助スクリプト |
 | 作成済み | [rules/README.md](rules/README.md) | 実装、検証、ドキュメント、GitHub運用の作業ルール |

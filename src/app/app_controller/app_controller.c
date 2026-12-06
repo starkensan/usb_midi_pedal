@@ -1,4 +1,7 @@
 #include "app_controller.h"
+#include "settings_manager.h"
+
+#include <stddef.h>
 
 #include "app/runtime/runtime.h"
 #include "lib/logging/logging.h"
@@ -45,16 +48,7 @@ enum {
     APP_STATE_EVENT_COUNT,
 };
 
-static const runtime_config_t initial_config = {
-    .preset_number = 1U,
-    .midi_channel = 1U,
-    .output = MIDI_OUTPUT_USB,
-    .initial_program = 0U,
-    .switches = {{.action = FOOTSWITCH_PC_ABSOLUTE, .number = 0U}},
-    .expression_cc = 11U,
-    .expression_max = 127U,
-    .expression_adc_max = 2047U,
-};
+static settings_manager_t settings_manager;
 
 static rtos_task_t task;
 static rtos_stack_word_t task_stack[APP_CONTROLLER_STACK_WORDS];
@@ -63,7 +57,14 @@ static bool activate_initial_preset(void *parameter)
 {
     (void)parameter;
 
-    const error_code_t result = runtime_activate(&initial_config);
+    settings_manager_init(&settings_manager, NULL, NULL, NULL);
+    const pedal_settings_t *settings = settings_manager_get_committed(&settings_manager);
+    const runtime_config_t config = {
+        .preset_number = 1U,
+        .device = settings->device,
+        .preset = settings->presets[0],
+    };
+    const error_code_t result = runtime_activate(&config);
     if (result != ERROR_CODE_OK) {
         LOG_ERROR("App Controller boot failed (%d)", (int)result);
         return false;

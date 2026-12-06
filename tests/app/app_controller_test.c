@@ -94,8 +94,10 @@ static void enters_home_after_runtime_activation(void)
     run_controller_boot();
 
     TEST_ASSERT_EQUAL_UINT8(1U, requested_config.preset_number);
-    TEST_ASSERT_EQUAL_UINT8(1U, requested_config.midi_channel);
-    TEST_ASSERT_EQUAL(MIDI_OUTPUT_USB, requested_config.output);
+    TEST_ASSERT_EQUAL_UINT8(1U, requested_config.device.midi_channel);
+    TEST_ASSERT_EQUAL(MIDI_OUTPUT_USB, requested_config.device.output);
+    TEST_ASSERT_EQUAL_UINT8(11U, requested_config.preset.expression_cc);
+    TEST_ASSERT_EQUAL_UINT32(4094000U, requested_config.preset.expression_adc_max_uv);
     TEST_ASSERT_EQUAL(LOG_LEVEL_INFO, boot_log_level);
     TEST_ASSERT_EQUAL_STRING("App Controller entered HOME_ACTIVE", boot_log);
 }

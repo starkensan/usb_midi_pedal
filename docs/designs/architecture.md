@@ -28,6 +28,7 @@ usb_midi_pedal/
 │  │  ├─ footswitch/
 │  │  ├─ log_output/
 │  │  ├─ rgb_led/
+│  │  ├─ rotary_encoder/
 │  │  └─ usb_midi/
 │  └─ lib/                  ハードウェア非依存の再利用可能な処理
 │     ├─ concurrency/
@@ -58,6 +59,7 @@ usb_midi_pedal/
 
 - MIDIイベント、マッピング、ルーティング
 - フットスイッチのデバウンスと長押し判定
+- ロータリーエンコーダーの回転と押し込みボタンの入力判定
 - EXPペダル値のフィルタリングと変換
 - プリセットのデータ構造とエンコード
 - OLEDへ描画するフレームバッファ処理
@@ -72,6 +74,7 @@ Mutex、タイマーを提供します。公開ヘッダーは必要な箇所で
 ### `drivers`
 
 - GPIOによるフットスイッチ入力
+- GPIOによるロータリーエンコーダー入力
 - ADCによるEXPペダル入力
 - I2C OLED制御
 - RGB LED制御

@@ -238,3 +238,17 @@ target_include_directories(runtime_test PRIVATE
 target_link_libraries(runtime_test PRIVATE unity::framework)
 target_compile_options(runtime_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME runtime_test COMMAND runtime_test)
+
+add_executable(settings_storage_test
+    app/settings_storage_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/settings_storage/settings_storage.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset_record.c
+)
+target_include_directories(settings_storage_test PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(settings_storage_test PRIVATE unity::framework)
+target_compile_options(settings_storage_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME settings_storage_test COMMAND settings_storage_test)

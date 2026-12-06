@@ -30,6 +30,8 @@ add_executable(usb_midi_pedal
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
     app/app_controller/app_controller.c
+    app/app_controller/settings_manager.c
+    lib/preset/preset.c
     app/runtime/runtime.c
     app/tasks/footswitch_task.c
     app/tasks/usb_midi_task.c

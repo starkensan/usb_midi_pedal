@@ -61,14 +61,14 @@ static rtos_stack_word_t task_stack[RUNTIME_STACK_WORDS];
 
 static void send_switch_program_change(const runtime_config_t *config)
 {
-    const footswitch_assignment_t *assignment = &config->switches[0];
+    const footswitch_assignment_t *assignment = &config->preset.switches[0];
     if (assignment->action != FOOTSWITCH_PC_ABSOLUTE || assignment->number > MIDI_PROGRAM_MAX
-        || config->midi_channel == 0U || config->midi_channel > MIDI_CHANNEL_COUNT
-        || (config->output != MIDI_OUTPUT_USB && config->output != MIDI_OUTPUT_BOTH)) {
+        || config->device.midi_channel == 0U || config->device.midi_channel > MIDI_CHANNEL_COUNT
+        || (config->device.output != MIDI_OUTPUT_USB && config->device.output != MIDI_OUTPUT_BOTH)) {
         return;
     }
 
-    if (!usb_midi_send_program_change((uint8_t)(config->midi_channel - 1U), assignment->number)) {
+    if (!usb_midi_send_program_change((uint8_t)(config->device.midi_channel - 1U), assignment->number)) {
         LOG_WARN("USB MIDI Program Change send failed");
     }
 }

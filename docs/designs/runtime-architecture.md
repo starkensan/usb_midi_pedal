@@ -145,7 +145,7 @@ bool midi_mapping_apply(
 
 ## メインシーケンサの起動処理
 
-Issue #101では、`main`から`app_controller_start()`を呼び、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App ControllerはPreset 1の初期設定を用意し、汎用ステートマシンに`BOOT_COMPLETED`を渡し、遷移コールバックで初期プリセットを適用する。設定はメールボックスで値としてRuntimeへ渡す。
+Issue #101では、`main`から`app_controller_start()`を呼び、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App Controllerは汎用ステートマシンに`BOOT_COMPLETED`を渡し、遷移コールバックで[設定管理モジュール](settings-manager.md)を初期化する。確定済みの本体共通設定とPreset 1を、メールボックスで値としてRuntimeへ渡す。
 
 ```mermaid
 sequenceDiagram

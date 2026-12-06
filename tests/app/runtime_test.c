@@ -6,10 +6,11 @@
 
 static const runtime_config_t preset = {
     .preset_number = 1U,
-    .midi_channel = 16U,
-    .output = MIDI_OUTPUT_USB,
-    .initial_program = 5U,
-    .switches = {{.action = FOOTSWITCH_PC_ABSOLUTE, .number = 47U}},
+    .device = {.midi_channel = 16U, .output = MIDI_OUTPUT_USB},
+    .preset = {
+        .initial_program = 5U,
+        .switches = {{.action = FOOTSWITCH_PC_ABSOLUTE, .number = 47U}},
+    },
 };
 
 static jmp_buf task_idle;
@@ -168,7 +169,7 @@ static void enabled_switch_uses_applied_program_and_channel(void)
 
 static void din_only_assignment_does_not_send_usb(void)
 {
-    next_config.output = MIDI_OUTPUT_DIN;
+    next_config.device.output = MIDI_OUTPUT_DIN;
     run_task();
     TEST_ASSERT_EQUAL_UINT(0U, send_count);
 }

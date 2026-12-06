@@ -4,11 +4,11 @@
 
 - 状態: 実装済み（実機確認待ち）
 - 対応Issue: #18
-- 目的: ADS1015のAIN0を1.6 kSPSの連続変換で取得する。
+- 目的: ADS1015のAIN0を1.6 kSPSで連続変換し、[共通入力インターフェイス](../specifications/pi-pedal-input.md)でEXPサンプルを渡す。
 
 ## スコープ
 
-- 対象: ADS1015設定、Data Ready通知、変換値の読み取り。
+- 対象: ADS1015設定、Data Ready検出、共通スケールでの変換値の読み取り。
 - 対象外: EXP値の平滑化、MIDI値への変換、入力タスク。
 
 ## 責務と依存関係
@@ -27,16 +27,14 @@ flowchart LR
 ## 公開インターフェース
 
 ```c
-bool expression_init(void);
-bool expression_take_ready(void);
-bool expression_read_raw(uint16_t *sample);
+extern const expression_driver_t tiny2040_ads1015_driver;
 ```
 
-- `take_ready`はISRで記録したData Readyを消費する非ブロッキング操作。ISRでI2C通信を行わない。
-- `read_raw`は変換レジスタの符号付き12 bit値を解釈し、負値を0へクランプする。公開値の範囲は0〜2047。失敗時は出力を変更しない。
-- レジスタ書込、ポインタ選択、変換値読出しは有限のSDK I2Cタイムアウトを指定し、通信失敗またはタイムアウト時に`false`を返す。
-- 初期化失敗、I2C失敗、NULL出力を`false`で返す。複数タスクからの同時利用は想定しない。
-- GPIO ISRはreadyフラグだけを設定し、`take_ready`は割り込みを短時間無効化してフラグを消費する。割り込みを取りこぼさず安全にタスクへ渡す。
+- `expression_driver_t`は`error_code_t (*init)(void)`と`error_code_t (*read)(uint32_t *sample_uv)`を提供する。共有I2Cの初期化後、`init()`を呼び、成功してからタスクで`read()`を呼ぶ。
+- `read()`は新規サンプルを取得した場合に限り`ERROR_CODE_OK`を返し、ADC入力端の非負の電圧（µV）を出力する。±4.096 V設定では1 LSBが2,000 µVで、符号付き12 bitの負値は0 µVとする。
+- 未初期化、未処理のData Readyがない場合、またはI2C読出し中に次のData Readyを検出した場合は`ERROR_CODE_NOT_READY`を返す。次のData Readyは次回の呼び出しに引き継ぐ。
+- 出力先が`NULL`なら`ERROR_CODE_INVALID_ARGUMENT`を返す。I2Cのタイムアウトには`ERROR_CODE_TIMEOUT`、その他の転送失敗には`ERROR_CODE_IO`を返す。成功時だけ出力を更新する。
+- GPIO ISRはData Readyフラグを設定する。タスクは割り込みを短時間無効化してフラグを消費する。複数の通知が蓄積した場合はまとめて扱い、変換レジスタの最新値を読む。
 
 ## 処理フロー
 
@@ -48,10 +46,13 @@ sequenceDiagram
     participant Driver as EXPドライバ
     ADC->>ISR: ALERT/RDY立下り
     ISR->>Driver: ready記録
-    Task->>Driver: expression_take_ready()
-    Task->>Driver: expression_read_raw()
-    Driver->>ADC: 変換レジスタ読出し
-    Driver-->>Task: 12bit値
+    Task->>Driver: tiny2040_ads1015_driver.read(&sample_uv)
+    alt 未処理のData Readyあり
+        Driver->>ADC: 変換レジスタ読出し
+        Driver-->>Task: 電圧（µV）または結果コード
+    else 更新なし
+        Driver-->>Task: ERROR_CODE_NOT_READY
+    end
 ```
 
 ## RTOS・ハードウェア上の考慮
@@ -63,8 +64,5 @@ sequenceDiagram
 
 ## 検証方法
 
-- 実機で最小・最大・連続変化、割り込み周期、I2Cエラーを確認する。
-
-## 未決定事項
-
-- Issue #18本文はGP0と記載するが、確定したピン仕様と`board_config.h`ではGP6。GP0はOLEDのSDAであり、実装はGP6を採用する。
+- ホストテストでData Readyの処理、µVへの変換、I2C異常時の結果コードと出力値を確認する。
+- 実機で最小・最大・連続変化、割り込み周期、I2Cエラー、および入力タスクへの連携後に1 ms以下のサンプリング周期を確認する。

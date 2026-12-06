@@ -21,7 +21,7 @@ add_executable(usb_midi_pedal
     drivers/din_midi/din_midi.c
     drivers/display/sh1106.c
     drivers/display/ssd1306.c
-    drivers/expression/expression.c
+    drivers/expression/ads1015.c
     drivers/expression/mcp3421.c
     drivers/footswitch/pi_pedal_footswitch.c
     drivers/footswitch/footswitch.c

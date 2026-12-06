@@ -5,13 +5,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Initialize the SH1106 on the dedicated OLED I2C bus. */
-bool display_init(uint8_t address);
-
-/* Send one SH1106 command byte. */
-bool display_write_command(uint8_t command);
-
-/* Write one 128-column page (8 vertical pixels per byte). */
-bool display_write_page(uint8_t page, const uint8_t *pixels, size_t length);
+/* 128x64 framebuffer: eight pages of 128 bytes, least significant bit first.
+ * Serialize calls. Setting operations do not report transfer failures. */
+typedef struct
+{
+    bool (*init)(void);
+    bool (*flush)(const uint8_t *data, size_t size);
+    void (*set_power)(bool enabled);
+    void (*set_contrast)(uint8_t contrast);
+    void (*set_invert)(bool enabled);
+} display_driver_t;
 
 #endif /* DISPLAY_H */

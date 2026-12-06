@@ -1,4 +1,4 @@
-#include "display.h"
+#include "sh1106.h"
 
 #include "board/board_config.h"
 #include "hardware/gpio.h"
@@ -36,16 +36,6 @@ static bool display_write_raw_command(uint8_t command)
     return display_write_bytes(packet, sizeof(packet));
 }
 
-bool display_write_command(uint8_t command)
-{
-    if (!display_is_initialized)
-    {
-        return false;
-    }
-
-    return display_write_raw_command(command);
-}
-
 static bool display_write_command_pair(uint8_t command, uint8_t value)
 {
     const uint8_t packet[] = {DISPLAY_CONTROL_COMMAND, command, value};
@@ -79,7 +69,7 @@ static bool display_write_page_internal(uint8_t page, const uint8_t *pixels, siz
     return display_write_bytes(packet, sizeof(packet));
 }
 
-bool display_init(uint8_t address)
+static bool display_init(void)
 {
     static const uint8_t blank_page[DISPLAY_WIDTH] = {0u};
     static const struct
@@ -107,12 +97,12 @@ bool display_init(uint8_t address)
 
     display_is_initialized = false;
 
-    if ((address != 0x3cu) && (address != 0x3du))
+    if ((BOARD_OLED_I2C_ADDRESS != 0x3cu) && (BOARD_OLED_I2C_ADDRESS != 0x3du))
     {
         return false;
     }
 
-    display_i2c_address = address;
+    display_i2c_address = BOARD_OLED_I2C_ADDRESS;
     i2c_init(BOARD_OLED_I2C_INSTANCE, BOARD_I2C_BAUD_RATE_HZ);
     gpio_set_function(BOARD_OLED_I2C_SDA_PIN, GPIO_FUNC_I2C);
     gpio_set_function(BOARD_OLED_I2C_SCL_PIN, GPIO_FUNC_I2C);
@@ -154,13 +144,55 @@ bool display_init(uint8_t address)
     return true;
 }
 
-bool display_write_page(uint8_t page, const uint8_t *pixels, size_t length)
+static bool display_flush(const uint8_t *data, size_t size)
 {
-    if (!display_is_initialized || (page >= DISPLAY_PAGE_COUNT) ||
-        (pixels == NULL) || (length != DISPLAY_WIDTH))
+    uint8_t page;
+
+    if (!display_is_initialized || (data == NULL) ||
+        (size != DISPLAY_WIDTH * DISPLAY_PAGE_COUNT))
     {
         return false;
     }
 
-    return display_write_page_internal(page, pixels, length);
+    for (page = 0u; page < DISPLAY_PAGE_COUNT; ++page)
+    {
+        if (!display_write_page_internal(page, data + ((size_t)page * DISPLAY_WIDTH), DISPLAY_WIDTH))
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
+
+static void display_set_power(bool enabled)
+{
+    if (display_is_initialized)
+    {
+        (void)display_write_raw_command(enabled ? 0xafu : 0xaeu);
+    }
+}
+
+static void display_set_contrast(uint8_t contrast)
+{
+    if (display_is_initialized)
+    {
+        (void)display_write_command_pair(0x81u, contrast);
+    }
+}
+
+static void display_set_invert(bool enabled)
+{
+    if (display_is_initialized)
+    {
+        (void)display_write_raw_command(enabled ? 0xa7u : 0xa6u);
+    }
+}
+
+const display_driver_t sh1106_driver = {
+    .init = display_init,
+    .flush = display_flush,
+    .set_power = display_set_power,
+    .set_contrast = display_set_contrast,
+    .set_invert = display_set_invert,
+};

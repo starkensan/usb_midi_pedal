@@ -15,10 +15,11 @@
 
 ```mermaid
 flowchart LR
-    app[app UIタスク] --> driver[drivers/display]
+    app[app UIタスク] --> interface[共通display_driver_t]
+    sh1106[SH1106実装] --> interface
+    sh1106 --> board[board_config.h]
+    sh1106 --> pico[Pico SDK I2C]
     graphics[lib/graphics] --> app
-    driver --> board[board_config.h]
-    driver --> pico[Pico SDK I2C]
 ```
 
 - OLEDはGP0/GP1の専用I2C0、3.3 V、400 kHz。デフォルトアドレスは`0x3C`、`0x3D`を設定可能にする。入力系I2C1との共有はしない。
@@ -26,16 +27,24 @@ flowchart LR
 ## 公開インターフェース
 
 ```c
-bool display_init(uint8_t address);
-bool display_write_command(uint8_t command);
-bool display_write_page(uint8_t page, const uint8_t *pixels, size_t length);
+typedef struct
+{
+    bool (*init)(void);
+    bool (*flush)(const uint8_t *data, size_t size);
+    void (*set_power)(bool enabled);
+    void (*set_contrast)(uint8_t contrast);
+    void (*set_invert)(bool enabled);
+} display_driver_t;
+
+extern const display_driver_t sh1106_driver;
 ```
 
-- `address`は`0x3C`または`0x3D`のみ。`page`は0〜7、`length`は128固定で、各バイトが縦8画素を表す。
-- 転送元の所有権は呼び出し側にあり、同期転送終了まで有効にする。NACK、不正引数、初期化前呼出しは`false`。
-- `length`は128列ちょうどを要求する。SH1106の132列RAMに対する128列の可視領域オフセットは2列としてドライバで吸収する。
+- 共通型は`drivers/display/display.h`、SH1106の実装選択は`drivers/display/sh1106.h`で公開する。利用側は`display_driver_t`を通じて操作し、将来のSSD1306実装も同じ型とフレーム形式を使用する。SSD1306自体の実装は本作業の対象外とする。
+- アドレスは基板設定の`BOARD_OLED_I2C_ADDRESS`を使用する（既定は`0x3C`）。`flush`はページ順の1024バイトを要求し、各バイトは下位ビットから下方向に並ぶ縦8画素を表す。
+- 転送元の所有権は呼び出し側にあり、同期転送終了まで有効にする。初期化と画面転送はNACK、不正引数、初期化前呼出しで`false`を返す。設定関数は初期化前には何もせず、転送エラーを呼び出し側へ返さない。
+- SH1106の132列RAMに対する128列の可視領域オフセットは2列としてドライバで吸収する。全操作は呼び出し側で直列化する。
 - バスはboard設定に従いI2C0、GP0/GP1、400 kHzで初期化する。初期化時のI2C転送はタイムアウト付き同期転送とする。
-- `display_init`はコントローラ設定後、表示を有効にする前に内部ページ転送処理で8ページ全てへ128バイトのゼロを書き込む。初期化前にも使える内部処理を公開ページAPIと共有し、公開APIでは初期化済み状態と引数を検証する。
+- `init`はコントローラ設定後、表示を有効にする前に内部ページ転送処理で8ページ全てへ128バイトのゼロを書き込む。`flush`も同じ内部処理を使用する。
 - 表示オンコマンド送信後に100 ms待機してから初期化済み状態にし、成功を返す。ページ初期化または表示オン転送が失敗した場合は`false`を返し、未初期化状態を維持する。
 - フォント、UI状態、描画用フレームバッファは本ドライバに含めず、別の`lib/graphics`で扱う。
 
@@ -46,13 +55,13 @@ sequenceDiagram
     participant UI as UIタスク
     participant Display as SH1106ドライバ
     participant OLED as SH1106
-    UI->>Display: display_init(address)
+    UI->>Display: driver->init()
     Display->>OLED: 電源・コントローラ設定コマンド
     Display->>OLED: 全8ページへゼロを書き込み
     Display->>OLED: 表示オン
     Display->>Display: 100 ms待機後、初期化済みに設定
-    UI->>Display: display_write_page(page, pixels, length)
-    Display->>OLED: ページ/列指定とデータ転送
+    UI->>Display: driver->flush(data, size)
+    Display->>OLED: 8ページの列指定とデータ転送
     Display-->>UI: 成否
 ```
 

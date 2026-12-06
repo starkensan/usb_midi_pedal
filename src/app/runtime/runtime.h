@@ -18,4 +18,7 @@ error_code_t runtime_start(void);
 /* Called by the App Controller task. Returns after both requests are acknowledged. */
 error_code_t runtime_activate(const runtime_config_t *config);
 
+/* Task context only. Enqueue switch 1 without blocking while performance is enabled. */
+error_code_t runtime_post_footswitch_press(uint8_t switch_index);
+
 #endif

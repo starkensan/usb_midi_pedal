@@ -10,6 +10,7 @@ add_executable(usb_midi_pedal
     lib/rtos_wrapper/rtos_task.c
     lib/rtos_wrapper/rtos_hooks.c
     lib/state_machine/state_machine.c
+    lib/input/footswitch_debounce.c
     lib/input/rotary_encoder_input.c
     lib/logging/log_level.c
     lib/logging/logging.c
@@ -32,6 +33,7 @@ add_executable(usb_midi_pedal
     app/app_controller/settings_manager.c
     lib/preset/preset.c
     app/runtime/runtime.c
+    app/tasks/footswitch_task.c
     app/tasks/usb_midi_task.c
 )
 

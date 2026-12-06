@@ -1,4 +1,5 @@
 #include <setjmp.h>
+#include <stdio.h>
 
 #include "app/app_controller/app_controller.h"
 #include "app/runtime/runtime.h"
@@ -11,14 +12,15 @@ static jmp_buf task_idle;
 static rtos_task_entry_t controller_entry;
 static error_code_t activation_result;
 static runtime_config_t requested_config;
-static const char *boot_log;
+static log_level_t boot_log_level;
+static char boot_log[80];
 
 void setUp(void)
 {
     controller_entry = NULL;
     activation_result = ERROR_CODE_OK;
     requested_config = (runtime_config_t){0};
-    boot_log = NULL;
+    boot_log[0] = '\0';
 }
 
 void tearDown(void)
@@ -62,15 +64,18 @@ error_code_t runtime_start(void)
 
 error_code_t runtime_activate(const runtime_config_t *config)
 {
-    TEST_ASSERT_NULL(boot_log);
+    TEST_ASSERT_EQUAL_CHAR('\0', boot_log[0]);
     requested_config = *config;
     return activation_result;
 }
 
 error_code_t logging_write(log_level_t level, const char *format, ...)
 {
-    (void)level;
-    boot_log = format;
+    va_list arguments;
+    va_start(arguments, format);
+    (void)vsnprintf(boot_log, sizeof(boot_log), format, arguments);
+    va_end(arguments);
+    boot_log_level = level;
     return ERROR_CODE_OK;
 }
 
@@ -91,6 +96,7 @@ static void enters_home_after_runtime_activation(void)
     TEST_ASSERT_EQUAL_UINT8(1U, requested_config.preset_number);
     TEST_ASSERT_EQUAL_UINT8(1U, requested_config.midi_channel);
     TEST_ASSERT_EQUAL(MIDI_OUTPUT_USB, requested_config.output);
+    TEST_ASSERT_EQUAL(LOG_LEVEL_INFO, boot_log_level);
     TEST_ASSERT_EQUAL_STRING("App Controller entered HOME_ACTIVE", boot_log);
 }
 
@@ -99,7 +105,11 @@ static void reports_failure_instead_of_entering_home(void)
     activation_result = ERROR_CODE_TIMEOUT;
     run_controller_boot();
 
-    TEST_ASSERT_EQUAL_STRING("App Controller boot failed (%d)", boot_log);
+    char expected_log[80];
+    (void)snprintf(expected_log, sizeof(expected_log), "App Controller boot failed (%d)",
+                   (int)ERROR_CODE_TIMEOUT);
+    TEST_ASSERT_EQUAL(LOG_LEVEL_ERROR, boot_log_level);
+    TEST_ASSERT_EQUAL_STRING(expected_log, boot_log);
 }
 
 int main(void)

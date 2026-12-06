@@ -9,10 +9,12 @@ add_executable(usb_midi_pedal
     lib/rtos_wrapper/rtos_task.c
     lib/rtos_wrapper/rtos_hooks.c
     lib/state_machine/state_machine.c
+    lib/input/rotary_encoder_input.c
     lib/logging/log_level.c
     lib/logging/logging.c
     drivers/log_output/log_output.c
     drivers/rgb_led/rgb_led.c
+    drivers/rotary_encoder/rotary_encoder.c
     drivers/debug_uart/debug_uart.c
     drivers/din_midi/din_midi.c
     drivers/display/sh1106.c

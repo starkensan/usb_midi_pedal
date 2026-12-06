@@ -162,3 +162,16 @@ target_link_libraries(state_machine_test PRIVATE unity::framework)
 target_compile_options(state_machine_test PRIVATE -Wall -Wextra -Werror)
 
 add_test(NAME state_machine_test COMMAND state_machine_test)
+
+add_executable(rotary_encoder_test
+    drivers/rotary_encoder_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/rotary_encoder/rotary_encoder.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/rotary_encoder_input.c
+)
+target_include_directories(rotary_encoder_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(rotary_encoder_test PRIVATE unity::framework)
+target_compile_options(rotary_encoder_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME rotary_encoder_test COMMAND rotary_encoder_test)

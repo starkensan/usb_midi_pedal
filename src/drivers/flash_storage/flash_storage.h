@@ -16,6 +16,8 @@
  * Initialize this object with flash_storage_init() before using it. The
  * caller must ensure the region is reserved from all other firmware/data
  * uses, including any image or asset written by the update process.
+ * Read, erase, and write outside interrupt context. Serialize calls across
+ * callers.
  */
 typedef struct {
     uint32_t flash_offset;
@@ -36,7 +38,7 @@ typedef struct {
  */
 bool flash_storage_init(flash_storage_t *storage, const flash_storage_region_t *region);
 
-/** Read any non-empty byte range from the configured region. */
+/** Read a non-empty byte range into a buffer entirely within RP2040 SRAM. */
 bool flash_storage_read(const flash_storage_t *storage, size_t offset, void *dst, size_t length);
 
 /** Erase a non-empty sector-aligned range in the configured region. */
@@ -44,6 +46,7 @@ bool flash_storage_erase(const flash_storage_t *storage, size_t offset, size_t l
 
 /**
  * Program a non-empty page-aligned range in the configured region.
+ * Erase the target range before programming it.
  * The entire source range must be inside RP2040 SRAM while flash is
  * unavailable. XIP, NOALLOC, NOCACHE, NOCACHE_NOALLOC, and other non-SRAM
  * address ranges are rejected.

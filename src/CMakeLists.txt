@@ -15,6 +15,7 @@ add_executable(usb_midi_pedal
     drivers/rgb_led/rgb_led.c
     drivers/debug_uart/debug_uart.c
     drivers/din_midi/din_midi.c
+    drivers/display/sh1106.c
     drivers/usb_cdc/usb_cdc.c
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
@@ -26,6 +27,7 @@ target_include_directories(usb_midi_pedal PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
     ${CMAKE_CURRENT_LIST_DIR}/drivers/debug_uart
     ${CMAKE_CURRENT_LIST_DIR}/drivers/din_midi
+    ${CMAKE_CURRENT_LIST_DIR}/drivers/display
     ${CMAKE_CURRENT_LIST_DIR}/drivers/log_output
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_cdc
     ${CMAKE_CURRENT_LIST_DIR}/drivers/usb_midi

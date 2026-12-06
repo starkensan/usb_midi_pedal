@@ -66,6 +66,18 @@ target_compile_options(din_midi_test PRIVATE -Wall -Wextra -Werror)
 
 add_test(NAME din_midi_test COMMAND din_midi_test)
 
+add_executable(sh1106_test
+    drivers/sh1106_test.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/display/sh1106.c
+)
+target_include_directories(sh1106_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(sh1106_test PRIVATE unity::framework)
+target_compile_options(sh1106_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME sh1106_test COMMAND sh1106_test)
+
 add_executable(usb_cdc_test
     drivers/usb_cdc_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/usb_cdc/usb_cdc.c

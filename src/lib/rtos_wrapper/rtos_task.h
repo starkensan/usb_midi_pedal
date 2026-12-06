@@ -11,6 +11,7 @@ typedef void (*rtos_task_entry_t)(void *parameter);
 typedef StackType_t rtos_stack_word_t;
 typedef UBaseType_t rtos_task_priority_t;
 
+#define RTOS_TASK_PRIORITY_BACKGROUND ((rtos_task_priority_t)tskIDLE_PRIORITY)
 #define RTOS_TASK_PRIORITY_LOW ((rtos_task_priority_t)(tskIDLE_PRIORITY + 1U))
 
 typedef struct {

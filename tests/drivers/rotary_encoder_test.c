@@ -155,13 +155,17 @@ static void test_button_only_reports_a_debounced_release(void)
     sample_switch(3000, true);
     sample_switch(102999, true);
     TEST_ASSERT_EQUAL_UINT(0, switch_calls);
+    TEST_ASSERT_FALSE(rotary_encoder_is_switch_pressed(&encoder));
     sample_switch(103000, true);
+    TEST_ASSERT_TRUE(rotary_encoder_is_switch_pressed(&encoder));
     sample_switch(110000, false);
     sample_switch(111000, true);
     sample_switch(120000, false);
     sample_switch(219999, false);
     TEST_ASSERT_EQUAL_UINT(0, switch_calls);
+    TEST_ASSERT_TRUE(rotary_encoder_is_switch_pressed(&encoder));
     sample_switch(220000, false);
+    TEST_ASSERT_FALSE(rotary_encoder_is_switch_pressed(&encoder));
     sample_switch(320000, false);
     TEST_ASSERT_EQUAL_UINT(1, switch_calls);
     TEST_ASSERT_EQUAL_UINT(0, rotation_calls);

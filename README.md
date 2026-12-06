@@ -94,7 +94,8 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [ピン割り当て](docs/specifications/pin_assignment.md)：Tiny 2040のGPIO、I2C、UARTの割り当て
 - [I2C ADC選定記録](docs/designs/adc-selection.md)：ADC候補の比較とADS1015採用理由
 - [DIN MIDI OUT UARTドライバ設計](docs/designs/din-midi-driver.md)：UART1からDIN MIDIへProgram ChangeとControl Changeを送信
-- 今後追加予定：プリセット、画面設計
+- [OLED画面と設定UI](docs/designs/display-ui.md)
+- 今後追加予定：App Controllerへの入力配送、演奏Runtime、プリセット・設定保存
 
 ## 現在の状態
 
@@ -107,3 +108,5 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [x] プロジェクト固有のピン定義
 - [x] USB MIDI OUT実装（Program Change、Control Change）
 - [x] DIN MIDI OUT実装（Program Change、Control Change）
+- [x] OLED描画、画面遷移、設定UIのホストテストとSH1106 UIタスクの組み込み
+- [x] エンコーダーの回転・短押し・長押しをUIイベントへ変換

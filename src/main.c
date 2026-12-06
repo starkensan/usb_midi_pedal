@@ -1,7 +1,10 @@
 #include <stdbool.h>
 
+#include "app/tasks/encoder_task.h"
+#include "app/tasks/ui_task.h"
 #include "app/tasks/usb_midi_task.h"
 #include "board/board_config.h"
+#include "drivers/display/sh1106.h"
 #include "drivers/rgb_led/rgb_led.h"
 #include "drivers/usb_cdc/usb_cdc.h"
 #include "drivers/usb_midi/usb_midi.h"
@@ -66,6 +69,13 @@ int main(void)
     const bool usb_midi_task_started = usb_midi_task_start();
     if (!usb_midi_task_started) {
         return 1;
+    }
+
+    const bool controller_connected = false;
+    if (!ui_task_start(&sh1106_driver, controller_connected)) {
+        LOG_WARN("OLED UI task unavailable");
+    } else if (!encoder_task_start(ui_task_post_event)) {
+        LOG_WARN("Rotary encoder task unavailable");
     }
 
     (void)rtos_scheduler_start();

@@ -16,6 +16,7 @@ QueueHandle_t xQueueCreateStatic(UBaseType_t capacity,
                                  uint8_t *storage,
                                  StaticQueue_t *queue_buffer);
 BaseType_t xQueueSendToBack(QueueHandle_t queue, const void *message, TickType_t timeout);
+BaseType_t xQueueOverwrite(QueueHandle_t queue, const void *message);
 BaseType_t xQueueReceive(QueueHandle_t queue, void *message, TickType_t timeout);
 UBaseType_t uxQueueMessagesWaiting(QueueHandle_t queue);
 

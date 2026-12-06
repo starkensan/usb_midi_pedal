@@ -87,6 +87,11 @@ void rotary_encoder_check_switch(rotary_encoder_t *encoder)
     }
 }
 
+bool rotary_encoder_is_switch_pressed(const rotary_encoder_t *encoder)
+{
+    return encoder->input.switch_pressed;
+}
+
 int rotary_encoder_get_direction(const rotary_encoder_t *encoder)
 {
     return encoder->direction;

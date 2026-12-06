@@ -1,6 +1,7 @@
 #ifndef ROTARY_ENCODER_H
 #define ROTARY_ENCODER_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/input/rotary_encoder_input.h"
@@ -39,6 +40,8 @@ void rotary_encoder_attach_switch_callback(rotary_encoder_t *encoder,
 /* Poll each input periodically. The first sample establishes the starting state. */
 void rotary_encoder_check_encoder(rotary_encoder_t *encoder);
 void rotary_encoder_check_switch(rotary_encoder_t *encoder);
+/* Return the debounced pressed state from the most recent switch poll. */
+bool rotary_encoder_is_switch_pressed(const rotary_encoder_t *encoder);
 
 /* The direction is 0 until the first step, then the most recent step (-1 or +1). */
 int rotary_encoder_get_direction(const rotary_encoder_t *encoder);

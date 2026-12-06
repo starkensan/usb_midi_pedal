@@ -38,12 +38,13 @@ flowchart LR
     reply --> controller
     status --> controller
     controller --> ui[ui_task]
+    ui -->|設定操作の要求| controller
     controller --> storage[flash storage]
 ```
 
-- `app_controller_task`は状態機械、編集用設定、保存済み設定、プリセット候補およびUIモデルを所有する。
+- `app_controller_task`は製品全体の状態機械、編集用設定、保存済み設定を所有し、UI操作への応答と表示用の状態を通知する。
 - `runtime_task`は有効化済みの実行設定コピーと、現在PC番号、CC状態、EXP値を所有する。
-- 入力タスク、MIDIタスク、UIタスクおよびドライバは、上記の状態を直接変更しない。
+- `ui_task`は画面スタック、カーソル、プリセット候補、項目編集の一時値、Framebufferを所有する。設定値の確定・保存はApp Controllerへ要求する。[OLED画面と設定UI](display-ui.md)
 - `lib`はプリセット検証、デバウンス、エンコーダー判定、MIDIマッピングを担当し、FreeRTOSおよびPico SDKに依存しない。
 
 ## 状態遷移
@@ -79,8 +80,8 @@ stateDiagram-v2
 | `midi_task` | USB保守、USB/DIN MIDI送信 | 高 | core1 |
 | `footswitch_task` | MCP23017読取り、デバウンス | 中 | core1 |
 | `encoder_task` | 回転、短押し、長押しの判定 | 中 | core0 |
-| `app_controller_task` | 状態機械、設定、保存、UIモデル | 中 | core0 |
-| `ui_task` | OLEDおよびRGB LEDの更新 | 低 | core0 |
+| `app_controller_task` | 製品全体の状態機械、設定、保存、UI向けの通知 | 中 | core0 |
+| `ui_task` | 画面操作、OLED描画と転送、RGB LED通知（予定） | 低 | core0 |
 
 現行は単一コアでこれらを実行する。将来は制御系をcore0、実行系をcore1へ配置する。OLEDをI2C0へ分離し、core0のUI処理とcore1の入力処理がI2Cバスを共有しない構成とする。
 
@@ -92,7 +93,9 @@ stateDiagram-v2
 | `runtime_command_queue` | 4 | コマンドを破棄しない。 |
 | `runtime_reply_queue` | 4 | 設定反映・演奏停止などの完了確認を破棄しない。 |
 | `runtime_status_queue` | 1 | 最新の実行状態スナップショットで上書きする。 |
-| `ui_update_queue` | 1 | 最新のUIモデルで上書きする。 |
+| UI状態通知 | 1 | 最新の表示用スナップショットで上書きする。 |
+| UIイベント | 8 | 操作と応答をFIFOで渡す。論理入力の確定は入力タスクとApp Controllerが行う。 |
+| UIコマンド | 4 | プリセット適用、設定の確定・保存などの要求をApp Controllerへ渡す。 |
 
 ## 公開データ型と通信
 

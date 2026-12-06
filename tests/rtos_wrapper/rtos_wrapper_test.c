@@ -15,6 +15,7 @@ static BaseType_t semaphore_result;
 static TickType_t last_semaphore_timeout;
 static EventBits_t event_bits;
 static UBaseType_t queue_count;
+static uint32_t last_overwritten_message;
 static TaskHandle_t current_task;
 static TaskHandle_t task_create_result;
 static TaskHandle_t deleted_task;
@@ -133,6 +134,13 @@ BaseType_t xQueueSendToBack(QueueHandle_t queue, const void *message, TickType_t
     (void)queue;
     (void)message;
     (void)timeout;
+    return queue_result;
+}
+
+BaseType_t xQueueOverwrite(QueueHandle_t queue, const void *message)
+{
+    (void)queue;
+    memcpy(&last_overwritten_message, message, sizeof(last_overwritten_message));
     return queue_result;
 }
 
@@ -268,6 +276,24 @@ void test_mailbox_reports_result_codes_and_count(void)
     TEST_ASSERT_EQUAL_size_t(1U, count);
 }
 
+void test_mailbox_overwrite_requires_a_single_slot(void)
+{
+    mailbox_t mailbox = {0};
+    uint32_t storage[2] = {0};
+    uint32_t message = 17U;
+
+    TEST_ASSERT_EQUAL(ERROR_CODE_NOT_READY, mailbox_overwrite(&mailbox, &message));
+    TEST_ASSERT_EQUAL(ERROR_CODE_OK, mailbox_init(&mailbox, storage, 2U, sizeof(message)));
+    TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE, mailbox_overwrite(&mailbox, &message));
+    TEST_ASSERT_EQUAL(ERROR_CODE_OK, mailbox_init(&mailbox, storage, 1U, sizeof(message)));
+    TEST_ASSERT_EQUAL(ERROR_CODE_INVALID_ARGUMENT, mailbox_overwrite(&mailbox, NULL));
+    TEST_ASSERT_EQUAL(ERROR_CODE_OK, mailbox_overwrite(&mailbox, &message));
+    TEST_ASSERT_EQUAL_UINT32(17U, last_overwritten_message);
+    message = 23U;
+    TEST_ASSERT_EQUAL(ERROR_CODE_OK, mailbox_overwrite(&mailbox, &message));
+    TEST_ASSERT_EQUAL_UINT32(23U, last_overwritten_message);
+}
+
 void test_semaphore_and_mutex_report_timeout(void)
 {
     semaphore_t semaphore = {0};
@@ -393,15 +419,25 @@ void test_delay_waits_for_relative_and_periodic_intervals(void)
     TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE, rtos_periodic_delay_wait(&periodic_delay, 0U));
 }
 
+void test_elapsed_time_wraps_with_the_tick_counter(void)
+{
+    tick_count = portMAX_DELAY - 2U;
+    const rtos_time_t start = rtos_time_now();
+    tick_count = 1U;
+    TEST_ASSERT_EQUAL_UINT32(4U, rtos_time_elapsed_ms(start));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_event_flags_reports_invalid_range_timeout_and_value);
     RUN_TEST(test_mailbox_reports_result_codes_and_count);
+    RUN_TEST(test_mailbox_overwrite_requires_a_single_slot);
     RUN_TEST(test_semaphore_and_mutex_report_timeout);
     RUN_TEST(test_task_wrapper_creates_deletes_and_validates_lifecycle);
     RUN_TEST(test_task_wrapper_rejects_self_deletion_in_all_scheduler_states);
     RUN_TEST(test_timer_initializes_and_reports_command_failure);
     RUN_TEST(test_delay_waits_for_relative_and_periodic_intervals);
+    RUN_TEST(test_elapsed_time_wraps_with_the_tick_counter);
     return UNITY_END();
 }

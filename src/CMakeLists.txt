@@ -10,6 +10,8 @@ add_executable(usb_midi_pedal
     lib/rtos_wrapper/rtos_hooks.c
     lib/state_machine/state_machine.c
     lib/input/rotary_encoder_input.c
+    lib/graphics/framebuffer.c
+    lib/graphics/canvas.c
     lib/logging/log_level.c
     lib/logging/logging.c
     drivers/log_output/log_output.c
@@ -23,6 +25,10 @@ add_executable(usb_midi_pedal
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
     app/app_controller/app_state_machine.c
+    app/ui/ui.c
+    app/ui/ui_renderer.c
+    app/tasks/encoder_task.c
+    app/tasks/ui_task.c
     app/tasks/usb_midi_task.c
 )
 

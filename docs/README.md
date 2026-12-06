@@ -26,7 +26,7 @@
 | 設計 | `designs/testing.md` | ホスト単体テスト、Unity/CMock、CTest構成 |
 | 仕様予定 | `specifications/midi-mapping.md` | フットスイッチとEXPペダルのMIDI割り当て |
 | 仕様予定 | `specifications/preset-format.md` | プリセットのデータ構造とフラッシュ保存形式 |
-| 設計予定 | `designs/display-ui.md` | 128×64 OLEDの画面構成と画面遷移 |
+| 設計 | [designs/display-ui.md](designs/display-ui.md) | 128×64 OLEDの画面構成、画面遷移、接続契約 |
 
 ## 設計判断
 

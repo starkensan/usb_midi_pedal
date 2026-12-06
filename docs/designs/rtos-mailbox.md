@@ -11,7 +11,7 @@
 
 ### 対象
 
-- 静的確保したFreeRTOS Queueの初期化、送信、受信および格納済みメッセージ数の取得
+- 静的確保したFreeRTOS Queueの初期化、送信、受信、単一スロットへの上書きおよび格納済みメッセージ数の取得
 - 固定長メッセージ型とメールボックス容量を呼び出し側が指定するAPI
 
 ### 対象外
@@ -40,17 +40,20 @@ flowchart LR
 typedef struct {
     QueueHandle_t handle;
     StaticQueue_t queue_buffer;
+    size_t capacity;
 } mailbox_t;
 
 error_code_t mailbox_init(mailbox_t *mailbox, void *storage,
                           size_t capacity, size_t item_size);
 error_code_t mailbox_send(mailbox_t *mailbox, const void *message, uint32_t timeout_ms);
+error_code_t mailbox_overwrite(mailbox_t *mailbox, const void *message);
 error_code_t mailbox_receive(mailbox_t *mailbox, void *message, uint32_t timeout_ms);
 error_code_t mailbox_message_count(const mailbox_t *mailbox, size_t *count);
 ```
 
 - 全APIは成功時に`ERROR_CODE_OK`を返す。`mailbox_send`と`mailbox_receive`は、指定した待機時間内に操作できない場合に`ERROR_CODE_TIMEOUT`を返す。
 - `mailbox_message_count`は`count`へ格納済みメッセージ数を返す。
+- `mailbox_overwrite`は容量1のメールボックスに最新値を入れ、未読値があれば置き換える。容量が1以外の場合は`ERROR_CODE_OUT_OF_RANGE`を返す。
 - `mailbox_init`は無効な引数に`ERROR_CODE_INVALID_ARGUMENT`、FreeRTOSが表現できない容量・要素サイズに`ERROR_CODE_OUT_OF_RANGE`を返す。呼び出し側は`storage`に少なくとも`capacity * item_size`バイトの静的領域を渡す。
 - 初期化前の操作、またはFreeRTOS操作が実行できない場合は`ERROR_CODE_NOT_READY`を返す。
 - メールボックスと格納領域は、利用するすべてのタスクより長く存続させる。

@@ -175,3 +175,42 @@ target_include_directories(rotary_encoder_test PRIVATE
 target_link_libraries(rotary_encoder_test PRIVATE unity::framework)
 target_compile_options(rotary_encoder_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME rotary_encoder_test COMMAND rotary_encoder_test)
+
+set(graphics_sources
+    ${PROJECT_SOURCE_DIR}/src/lib/graphics/framebuffer.c
+    ${PROJECT_SOURCE_DIR}/src/lib/graphics/canvas.c
+)
+
+add_executable(graphics_test lib/graphics_test.c ${graphics_sources})
+set(ui_sources ${graphics_sources}
+    ${PROJECT_SOURCE_DIR}/src/app/ui/ui.c
+    ${PROJECT_SOURCE_DIR}/src/app/ui/ui_renderer.c
+)
+add_executable(ui_test app/ui_test.c ${ui_sources})
+add_executable(ui_task_test app/ui_task_test.c ${ui_sources}
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_state_machine.c
+    ${PROJECT_SOURCE_DIR}/src/app/tasks/ui_task.c
+)
+add_executable(encoder_task_test
+    app/encoder_task_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/tasks/encoder_task.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/rotary_encoder/rotary_encoder.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/rotary_encoder_input.c
+)
+target_include_directories(ui_task_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_include_directories(encoder_task_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+
+foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test)
+    target_include_directories(${test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_link_libraries(${test_target} PRIVATE unity::framework)
+    target_compile_options(${test_target} PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME ${test_target} COMMAND ${test_target})
+endforeach()
+
+add_test(NAME ui_task_without_controller_test COMMAND ui_task_test offline)

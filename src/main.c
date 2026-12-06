@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "app/app_controller/app_controller.h"
+#include "app/tasks/footswitch_task.h"
 #include "app/tasks/usb_midi_task.h"
 #include "board/board_config.h"
 #include "board/input_i2c.h"
@@ -56,7 +57,8 @@ int main(void)
     logging_init();
     LOG_INFO("USB MIDI Pedal starting");
 
-    if (mcp23017_footswitch_driver.init() != ERROR_CODE_OK) {
+    const bool footswitch_ready = mcp23017_footswitch_driver.init() == ERROR_CODE_OK;
+    if (!footswitch_ready) {
         LOG_WARN("MCP23017 footswitch initialization failed");
     }
 
@@ -81,6 +83,11 @@ int main(void)
 
     if (app_controller_start() != ERROR_CODE_OK) {
         LOG_ERROR("App Controller start failed");
+        return 1;
+    }
+
+    if (footswitch_ready && footswitch_task_start() != ERROR_CODE_OK) {
+        LOG_ERROR("Footswitch task start failed");
         return 1;
     }
 

@@ -8,6 +8,7 @@
 
 enum {
     USB_MIDI_CABLE_NUMBER = 0U,
+    PROGRAM_CHANGE_LOCK_WAIT_MS = 5U,
     MIDI_CHANNEL_COUNT = 16U,
     MIDI_DATA_MAX = 127U,
     MIDI_STATUS_PROGRAM_CHANGE = 0xC0U,
@@ -69,7 +70,7 @@ bool usb_midi_send_program_change(uint8_t channel, uint8_t program)
         return false;
     }
 
-    if (!usb_midi_tinyusb_try_lock()) {
+    if (mutex_lock(&tinyusb_mutex, PROGRAM_CHANGE_LOCK_WAIT_MS) != ERROR_CODE_OK) {
         return false;
     }
 

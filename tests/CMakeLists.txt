@@ -204,3 +204,22 @@ target_include_directories(app_controller_test PRIVATE
 target_link_libraries(app_controller_test PRIVATE unity::framework)
 target_compile_options(app_controller_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME app_controller_test COMMAND app_controller_test)
+
+add_executable(footswitch_debounce_test
+    input/footswitch_debounce_test.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/footswitch_debounce.c
+)
+target_include_directories(footswitch_debounce_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(footswitch_debounce_test PRIVATE unity::framework)
+target_compile_options(footswitch_debounce_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME footswitch_debounce_test COMMAND footswitch_debounce_test)
+
+add_executable(runtime_test app/runtime_test.c)
+target_include_directories(runtime_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(runtime_test PRIVATE unity::framework)
+target_compile_options(runtime_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME runtime_test COMMAND runtime_test)

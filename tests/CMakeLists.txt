@@ -238,6 +238,9 @@ add_test(NAME pi_pedal_input_test COMMAND pi_pedal_input_test)
 add_executable(app_controller_test
     app/app_controller_test.c
     ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_controller.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/settings_manager.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/settings_ui.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset.c
     ${PROJECT_SOURCE_DIR}/src/lib/state_machine/state_machine.c
 )
 target_include_directories(app_controller_test PRIVATE
@@ -248,3 +251,39 @@ target_include_directories(app_controller_test PRIVATE
 target_link_libraries(app_controller_test PRIVATE unity::framework)
 target_compile_options(app_controller_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME app_controller_test COMMAND app_controller_test)
+
+add_executable(settings_manager_test
+    app/settings_manager_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/settings_manager.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset.c
+)
+target_include_directories(settings_manager_test PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(settings_manager_test PRIVATE unity::framework)
+target_compile_options(settings_manager_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME settings_manager_test COMMAND settings_manager_test)
+
+add_executable(footswitch_debounce_test
+    input/footswitch_debounce_test.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/footswitch_debounce.c
+)
+target_include_directories(footswitch_debounce_test PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(footswitch_debounce_test PRIVATE unity::framework)
+target_compile_options(footswitch_debounce_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME footswitch_debounce_test COMMAND footswitch_debounce_test)
+
+add_executable(settings_storage_test
+    app/settings_storage_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/settings_storage/settings_storage.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset.c
+    ${PROJECT_SOURCE_DIR}/src/lib/preset/preset_record.c
+)
+target_include_directories(settings_storage_test PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_link_libraries(settings_storage_test PRIVATE unity::framework)
+target_compile_options(settings_storage_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME settings_storage_test COMMAND settings_storage_test)

@@ -1,11 +1,14 @@
 #include <stdbool.h>
 
 #include "app/app_controller/app_controller.h"
+#include "app/settings_storage/settings_storage.h"
 #include "app/tasks/encoder_task.h"
+#include "app/tasks/footswitch_task.h"
 #include "app/tasks/ui_task.h"
 #include "app/tasks/usb_midi_task.h"
 #include "board/board_config.h"
 #include "board/input_i2c.h"
+#include "board/settings_flash.h"
 #include "drivers/display/sh1106.h"
 #include "drivers/footswitch/mcp23017_footswitch.h"
 #include "drivers/rgb_led/rgb_led.h"
@@ -23,6 +26,8 @@ enum {
 
 static rtos_task_t heartbeat_task_state;
 static rtos_stack_word_t heartbeat_task_stack[HEARTBEAT_TASK_STACK_WORDS];
+static flash_storage_t settings_flash;
+static settings_storage_t settings_storage;
 
 
 static void heartbeat_task(void *parameters)
@@ -59,7 +64,8 @@ int main(void)
     logging_init();
     LOG_INFO("USB MIDI Pedal starting");
 
-    if (mcp23017_footswitch_driver.init() != ERROR_CODE_OK) {
+    const bool footswitch_ready = mcp23017_footswitch_driver.init() == ERROR_CODE_OK;
+    if (!footswitch_ready) {
         LOG_WARN("MCP23017 footswitch initialization failed");
     }
 
@@ -82,7 +88,15 @@ int main(void)
         return 1;
     }
 
-    if (app_controller_start() != ERROR_CODE_OK) {
+    settings_storage_t *storage = NULL;
+    if (board_settings_flash_init(&settings_flash)
+        && settings_storage_init(&settings_storage, &settings_flash) == ERROR_CODE_OK) {
+        storage = &settings_storage;
+    } else {
+        LOG_WARN("Settings flash unavailable");
+    }
+
+    if (app_controller_start(storage) != ERROR_CODE_OK) {
         LOG_ERROR("App Controller start failed");
         return 1;
     }
@@ -91,6 +105,11 @@ int main(void)
         LOG_WARN("OLED UI task unavailable");
     } else if (!encoder_task_start(app_controller_post_encoder_event)) {
         LOG_WARN("Rotary encoder task unavailable");
+    }
+
+    if (footswitch_ready && footswitch_task_start() != ERROR_CODE_OK) {
+        LOG_ERROR("Footswitch task start failed");
+        return 1;
     }
 
     (void)rtos_scheduler_start();

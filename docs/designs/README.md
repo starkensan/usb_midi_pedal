@@ -9,6 +9,8 @@
 - [RGB LEDドライバ](rgb-led-driver.md)
 - [ログ出力](logging.md)
 - [Runtimeアーキテクチャ](runtime-architecture.md)
+- [設定管理モジュール](settings-manager.md)
+- [設定保存モジュール](settings-storage.md)
 - [RTOSメールボックス](rtos-mailbox.md)
 - [操作状態ステートマシン](operation-state-machine.md)
 - [WSL USB自動attach](wsl-usb-auto-attach.md)

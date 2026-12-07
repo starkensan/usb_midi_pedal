@@ -1,0 +1,7 @@
+__settings_flash_capacity = 8192;
+__settings_flash_offset = LENGTH(FLASH) - __settings_flash_capacity;
+
+ASSERT(LENGTH(FLASH) >= __settings_flash_capacity, "Flash is too small for settings storage")
+ASSERT(__settings_flash_offset % 4096 == 0, "Settings storage must begin at a flash sector boundary")
+ASSERT(__flash_binary_end <= ORIGIN(FLASH) + __settings_flash_offset,
+       "Firmware overlaps the reserved settings flash region")

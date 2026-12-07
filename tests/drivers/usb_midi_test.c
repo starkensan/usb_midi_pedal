@@ -18,6 +18,7 @@ static bool service_in_isr;
 static bool mutex_take_result;
 static uint32_t mutex_take_count;
 static uint32_t mutex_give_count;
+static uint32_t mutex_timeout_ticks;
 
 SemaphoreHandle_t xSemaphoreCreateMutexStatic(StaticSemaphore_t *semaphore_buffer)
 {
@@ -27,7 +28,7 @@ SemaphoreHandle_t xSemaphoreCreateMutexStatic(StaticSemaphore_t *semaphore_buffe
 BaseType_t xSemaphoreTake(SemaphoreHandle_t semaphore, uint32_t timeout)
 {
     (void)semaphore;
-    (void)timeout;
+    mutex_timeout_ticks = timeout;
     ++mutex_take_count;
     return mutex_take_result ? pdTRUE : pdFALSE;
 }
@@ -78,6 +79,7 @@ void setUp(void)
     mutex_take_result = true;
     mutex_take_count = 0U;
     mutex_give_count = 0U;
+    mutex_timeout_ticks = 0U;
 }
 
 void tearDown(void)
@@ -107,6 +109,7 @@ void test_usb_midi_sends_program_change(void)
     write_result = 2U;
 
     TEST_ASSERT_TRUE(usb_midi_send_program_change(3U, 42U));
+    TEST_ASSERT_EQUAL_UINT32(5U, mutex_timeout_ticks);
     TEST_ASSERT_EQUAL_UINT32(1U, write_count);
     TEST_ASSERT_EQUAL_UINT8(0U, last_cable_number);
     TEST_ASSERT_EQUAL_UINT8(0xC3U, last_message[0]);
@@ -118,6 +121,7 @@ void test_usb_midi_sends_control_change(void)
     write_result = 3U;
 
     TEST_ASSERT_TRUE(usb_midi_send_control_change(2U, 11U, 100U));
+    TEST_ASSERT_EQUAL_UINT32(0U, mutex_timeout_ticks);
     TEST_ASSERT_EQUAL_UINT32(1U, write_count);
     TEST_ASSERT_EQUAL_UINT8(0U, last_cable_number);
     TEST_ASSERT_EQUAL_UINT8(0xB2U, last_message[0]);
@@ -132,12 +136,14 @@ void test_usb_midi_serializes_tinyusb_access(void)
     usb_midi_service();
     TEST_ASSERT_EQUAL_UINT32(1U, mutex_take_count);
     TEST_ASSERT_EQUAL_UINT32(1U, mutex_give_count);
+    TEST_ASSERT_EQUAL_UINT32(0U, mutex_timeout_ticks);
 
     mutex_take_result = false;
     TEST_ASSERT_FALSE(usb_midi_send_program_change(0U, 10U));
     TEST_ASSERT_EQUAL_UINT32(0U, write_count);
     TEST_ASSERT_EQUAL_UINT32(2U, mutex_take_count);
     TEST_ASSERT_EQUAL_UINT32(1U, mutex_give_count);
+    TEST_ASSERT_EQUAL_UINT32(5U, mutex_timeout_ticks);
 }
 
 void test_usb_midi_rejects_invalid_messages_and_partial_writes(void)

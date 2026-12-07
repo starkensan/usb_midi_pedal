@@ -1,6 +1,7 @@
 add_executable(usb_midi_pedal
     main.c
     board/input_i2c.c
+    board/settings_flash.c
     lib/rtos_wrapper/event_flags.c
     lib/rtos_wrapper/mailbox.c
     lib/rtos_wrapper/mutex.c
@@ -10,6 +11,7 @@ add_executable(usb_midi_pedal
     lib/rtos_wrapper/rtos_task.c
     lib/rtos_wrapper/rtos_hooks.c
     lib/state_machine/state_machine.c
+    lib/input/footswitch_debounce.c
     lib/input/rotary_encoder_input.c
     lib/graphics/framebuffer.c
     lib/graphics/canvas.c
@@ -31,12 +33,23 @@ add_executable(usb_midi_pedal
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
     app/app_controller/app_controller.c
+    app/app_controller/settings_manager.c
+    app/app_controller/settings_ui.c
+    app/settings_storage/settings_storage.c
+    lib/preset/preset.c
+    lib/preset/preset_record.c
     app/runtime/runtime.c
     app/ui/ui.c
     app/ui/ui_renderer.c
     app/tasks/encoder_task.c
+    app/tasks/footswitch_task.c
     app/tasks/ui_task.c
     app/tasks/usb_midi_task.c
+)
+
+pico_add_linker_script_override_path(usb_midi_pedal
+    ${CMAKE_CURRENT_LIST_DIR}/board/linker
+    FILES section_extra_post_platform_end.incl
 )
 
 target_include_directories(usb_midi_pedal PRIVATE

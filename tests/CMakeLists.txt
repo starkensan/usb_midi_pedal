@@ -177,6 +177,50 @@ target_link_libraries(rotary_encoder_test PRIVATE unity::framework)
 target_compile_options(rotary_encoder_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME rotary_encoder_test COMMAND rotary_encoder_test)
 
+set(graphics_sources
+    ${PROJECT_SOURCE_DIR}/src/lib/graphics/framebuffer.c
+    ${PROJECT_SOURCE_DIR}/src/lib/graphics/canvas.c
+)
+
+add_executable(graphics_test lib/graphics_test.c ${graphics_sources})
+set(ui_sources ${graphics_sources}
+    ${PROJECT_SOURCE_DIR}/src/app/ui/ui.c
+    ${PROJECT_SOURCE_DIR}/src/app/ui/ui_renderer.c
+)
+add_executable(ui_test app/ui_test.c ${ui_sources})
+add_executable(ui_task_test app/ui_task_test.c ${ui_sources}
+    ${PROJECT_SOURCE_DIR}/src/app/tasks/ui_task.c
+)
+add_executable(encoder_task_test
+    app/encoder_task_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/tasks/encoder_task.c
+    ${PROJECT_SOURCE_DIR}/src/drivers/rotary_encoder/rotary_encoder.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/rotary_encoder_input.c
+)
+add_executable(runtime_test app/runtime_test.c)
+target_include_directories(ui_task_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_include_directories(encoder_task_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+target_include_directories(runtime_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
+
+foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test runtime_test)
+    target_include_directories(${test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_link_libraries(${test_target} PRIVATE unity::framework)
+    target_compile_options(${test_target} PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME ${test_target} COMMAND ${test_target})
+endforeach()
+
+add_test(NAME ui_task_without_controller_test COMMAND ui_task_test offline)
+add_test(NAME ui_task_command_queue_full_test COMMAND ui_task_test full)
+
 add_executable(pi_pedal_input_test
     drivers/pi_pedal_input_test.c
     ${PROJECT_SOURCE_DIR}/src/drivers/expression/mcp3421.c
@@ -195,6 +239,7 @@ add_executable(app_controller_test
     app/app_controller_test.c
     ${PROJECT_SOURCE_DIR}/src/app/app_controller/app_controller.c
     ${PROJECT_SOURCE_DIR}/src/app/app_controller/settings_manager.c
+    ${PROJECT_SOURCE_DIR}/src/app/app_controller/settings_ui.c
     ${PROJECT_SOURCE_DIR}/src/lib/preset/preset.c
     ${PROJECT_SOURCE_DIR}/src/lib/state_machine/state_machine.c
 )
@@ -228,16 +273,6 @@ target_include_directories(footswitch_debounce_test PRIVATE ${PROJECT_SOURCE_DIR
 target_link_libraries(footswitch_debounce_test PRIVATE unity::framework)
 target_compile_options(footswitch_debounce_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME footswitch_debounce_test COMMAND footswitch_debounce_test)
-
-add_executable(runtime_test app/runtime_test.c)
-target_include_directories(runtime_test PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
-    ${PROJECT_SOURCE_DIR}/src
-    ${PROJECT_SOURCE_DIR}/src/inc
-)
-target_link_libraries(runtime_test PRIVATE unity::framework)
-target_compile_options(runtime_test PRIVATE -Wall -Wextra -Werror)
-add_test(NAME runtime_test COMMAND runtime_test)
 
 add_executable(settings_storage_test
     app/settings_storage_test.c

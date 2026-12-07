@@ -12,6 +12,8 @@
 
 呼び出し側は `rotary_encoder_init()` で初期化し、`rotary_encoder_attach_rotary_callback()` と `rotary_encoder_attach_switch_callback()` で必要なコールバックを登録する。回転は `rotary_encoder_check_encoder()`、ボタンは `rotary_encoder_check_switch()` でポーリングする。コールバックはポーリング呼び出し中に実行する。初期化後の各操作は同じタスクから行う。
 
+`rotary_encoder_is_switch_pressed()` は直近のポーリングで確定したボタンの押下状態を返す。短押し・長押しの分類とUIへの配送は入力タスクが担当する。[OLED画面と設定UI](display-ui.md)
+
 回転では方向（右 +1、左 −1）と更新後の累積カウントを通知する。方向は初期値 0 で、最後に検出した方向を保持する。カウントは取得、設定、ゼロクリアできる。カウントは符号付き 32 ビットで、範囲の端に達すると飽和する。
 
 回転判定は A/B の `10 → 00` と `01 → 00` を使い、既定のデバウンス時間は 1 ms とする。両相が同時に変化したサンプルからは回転を判定しない。押し込みボタンは active-low とし、既定 100 ms のデバウンスを経た押下後の解放で通知する。

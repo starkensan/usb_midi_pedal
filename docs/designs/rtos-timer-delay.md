@@ -14,6 +14,7 @@
 - 静的確保した一回実行・周期実行ソフトウェアタイマーの初期化、開始、停止およびリセット
 - ミリ秒単位の相対待機
 - 周期実行用の基準時刻の初期化および周期待機
+- tick時刻の取得と、その時刻からの経過ミリ秒の計算
 
 ### 対象外
 
@@ -54,15 +55,19 @@ error_code_t rtos_timer_stop(rtos_timer_t *timer);
 error_code_t rtos_timer_reset(rtos_timer_t *timer);
 
 typedef struct { TickType_t last_wake_time; } rtos_periodic_delay_t;
+typedef TickType_t rtos_time_t;
 
 error_code_t rtos_delay_ms(uint32_t delay_ms);
 error_code_t rtos_periodic_delay_init(rtos_periodic_delay_t *delay);
 error_code_t rtos_periodic_delay_wait(rtos_periodic_delay_t *delay, uint32_t period_ms);
+rtos_time_t rtos_time_now(void);
+uint32_t rtos_time_elapsed_ms(rtos_time_t start);
 ```
 
 - `rtos_timer_init`はタイマーを休止状態で初期化する。期間は1 ms以上とし、`callback`と`name`は必須とする。
 - `rtos_timer_start`、`rtos_timer_stop`および`rtos_timer_reset`は、タイマーサービス・タスクへのコマンド送信を待たない。
 - `rtos_delay_ms`は相対待機を、`rtos_periodic_delay_wait`は`vTaskDelayUntil`による基準時刻からの周期待機を行う。
+- `rtos_time_elapsed_ms`はtickカウンタが一周するまでの経過時間を返す。経過中のtickカウンタの桁あふれを処理する。
 - 無効なポインターは`ERROR_CODE_INVALID_ARGUMENT`、0 msやtickへ変換できない期間は`ERROR_CODE_OUT_OF_RANGE`、タイマーコマンドの送信失敗は`ERROR_CODE_NOT_READY`で報告する。
 
 ## 処理フロー

@@ -96,7 +96,8 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [Pi_Pedal入力仕様と共通入力インターフェイス](docs/specifications/pi-pedal-input.md)
 - [I2C ADC選定記録](docs/designs/adc-selection.md)：ADC候補の比較とADS1015採用理由
 - [DIN MIDI OUT UARTドライバ設計](docs/designs/din-midi-driver.md)：UART1からDIN MIDIへProgram ChangeとControl Changeを送信
-- 今後追加予定：プリセット、画面設計
+- [OLED画面と設定UI](docs/designs/display-ui.md)
+- 今後追加予定：EXPのサンプル配送・校正、フットスイッチの全割り当てとDIN演奏出力、実機検証
 
 ## 現在の状態
 
@@ -109,4 +110,7 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [x] プロジェクト固有のピン定義
 - [x] USB MIDI OUT実装（Program Change、Control Change）
 - [x] DIN MIDI OUT実装（Program Change、Control Change）
+- [x] OLED描画、画面遷移、設定UIのホストテストとSH1106 UIタスクの組み込み
+- [x] エンコーダーとUIのApp Controllerへの接続、演奏停止確認後の設定メニュー表示
+- [x] プリセット選択、設定編集とFlash保存・復元の接続
 - [x] ADS1015 EXP入力ドライバ（実機確認待ち）

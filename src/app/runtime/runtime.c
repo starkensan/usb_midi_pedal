@@ -19,11 +19,13 @@ enum {
 typedef enum {
     SET_CONFIG,
     ENABLE_PERFORMANCE,
+    DISABLE_PERFORMANCE,
 } command_type_t;
 
 typedef enum {
     CONFIG_APPLIED,
     PERFORMANCE_ENABLED,
+    PERFORMANCE_DISABLED,
     RUNTIME_ERROR,
 } reply_type_t;
 
@@ -56,10 +58,18 @@ static runtime_reply_t reply_storage;
 static runtime_footswitch_event_t footswitch_storage[FOOTSWITCH_EVENT_CAPACITY];
 /* Zero means disabled. Runtime alone publishes new generations. */
 static _Atomic(uint32_t) active_generation;
+static runtime_status_sink_t status_sink;
 static rtos_task_t task;
 static rtos_stack_word_t task_stack[RUNTIME_STACK_WORDS];
 
-static void send_switch_program_change(const runtime_config_t *config)
+static void publish_status(const runtime_status_t *status)
+{
+    if (status_sink != NULL) {
+        status_sink(status);
+    }
+}
+
+static void send_switch_program_change(const runtime_config_t *config, runtime_status_t *status)
 {
     const footswitch_assignment_t *assignment = &config->preset.switches[0];
     if (assignment->action != FOOTSWITCH_PC_ABSOLUTE || assignment->number > MIDI_PROGRAM_MAX
@@ -68,8 +78,17 @@ static void send_switch_program_change(const runtime_config_t *config)
         return;
     }
 
-    if (!usb_midi_send_program_change((uint8_t)(config->device.midi_channel - 1U), assignment->number)) {
+    const bool sent = usb_midi_send_program_change((uint8_t)(config->device.midi_channel - 1U),
+                                                     assignment->number);
+    if (!sent) {
         LOG_WARN("USB MIDI Program Change send failed");
+    }
+    const uint8_t program = sent ? assignment->number : status->program;
+    const bool midi_error = !sent;
+    if (status->program != program || status->midi_error != midi_error) {
+        status->program = program;
+        status->midi_error = midi_error;
+        publish_status(status);
     }
 }
 
@@ -77,6 +96,7 @@ static void runtime_task(void *parameter)
 {
     (void)parameter;
     runtime_config_t config = {0};
+    runtime_status_t status = {0};
     runtime_mode_t mode = RUNTIME_UNCONFIGURED;
     uint32_t generation = 0U;
 
@@ -93,6 +113,10 @@ static void runtime_task(void *parameter)
                 if (command.config.preset_number != 0U) {
                     atomic_store_explicit(&active_generation, 0U, memory_order_relaxed);
                     config = command.config;
+                    status = (runtime_status_t){
+                        .preset_number = config.preset_number,
+                        .program = config.preset.initial_program,
+                    };
                     mode = RUNTIME_READY;
                     reply.type = CONFIG_APPLIED;
                 }
@@ -105,17 +129,25 @@ static void runtime_task(void *parameter)
                     mode = RUNTIME_PERFORMANCE_ENABLED;
                     atomic_store_explicit(&active_generation, generation, memory_order_relaxed);
                     reply.type = PERFORMANCE_ENABLED;
+                    publish_status(&status);
+                }
+                break;
+            case DISABLE_PERFORMANCE:
+                if (mode != RUNTIME_UNCONFIGURED) {
+                    atomic_store_explicit(&active_generation, 0U, memory_order_relaxed);
+                    mode = RUNTIME_READY;
+                    reply.type = PERFORMANCE_DISABLED;
                 }
                 break;
             }
 
-            (void)mailbox_send(&reply_queue, &reply, RUNTIME_REQUEST_TIMEOUT_MS);
+            (void)mailbox_send(&reply_queue, &reply, UINT32_MAX);
         }
 
         runtime_footswitch_event_t event;
         if (mailbox_receive(&footswitch_queue, &event, 0U) == ERROR_CODE_OK
             && mode == RUNTIME_PERFORMANCE_ENABLED && event.generation == generation) {
-            send_switch_program_change(&config);
+            send_switch_program_change(&config, &status);
         }
     }
 }
@@ -138,18 +170,20 @@ static error_code_t request(command_type_t type,
         return result;
     }
 
-    runtime_reply_t reply;
-    result = mailbox_receive(&reply_queue, &reply, RUNTIME_REQUEST_TIMEOUT_MS);
-    if (result != ERROR_CODE_OK) {
-        return result;
+    /* A queued command can still take effect. Wait for its own reply. */
+    for (;;) {
+        runtime_reply_t reply;
+        result = mailbox_receive(&reply_queue, &reply, UINT32_MAX);
+        if (result != ERROR_CODE_OK && result != ERROR_CODE_TIMEOUT) {
+            return result;
+        }
+        if (result == ERROR_CODE_OK && reply.request_id == command.request_id) {
+            return reply.type == expected_reply ? ERROR_CODE_OK : ERROR_CODE_NOT_READY;
+        }
     }
-
-    return reply.request_id == command.request_id && reply.type == expected_reply
-               ? ERROR_CODE_OK
-               : ERROR_CODE_NOT_READY;
 }
 
-error_code_t runtime_start(void)
+error_code_t runtime_start(runtime_status_sink_t sink)
 {
     error_code_t result = mailbox_init(&command_queue, &command_storage, 1U, sizeof(command_storage));
     if (result != ERROR_CODE_OK) {
@@ -173,6 +207,7 @@ error_code_t runtime_start(void)
         return result;
     }
 
+    status_sink = sink;
     return rtos_task_create(&task, runtime_task, "runtime", task_stack, RUNTIME_STACK_WORDS,
                             NULL, RTOS_TASK_PRIORITY_LOW);
 }
@@ -188,7 +223,13 @@ error_code_t runtime_activate(const runtime_config_t *config)
         return result;
     }
 
-    return request(ENABLE_PERFORMANCE, NULL, PERFORMANCE_ENABLED);
+    return runtime_set_performance(true);
+}
+
+error_code_t runtime_set_performance(bool enabled)
+{
+    return enabled ? request(ENABLE_PERFORMANCE, NULL, PERFORMANCE_ENABLED)
+                   : request(DISABLE_PERFORMANCE, NULL, PERFORMANCE_DISABLED);
 }
 
 error_code_t runtime_post_footswitch_press(uint8_t switch_index)

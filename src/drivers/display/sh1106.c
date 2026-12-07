@@ -7,7 +7,8 @@
 #define DISPLAY_WIDTH 128u
 #define DISPLAY_PAGE_COUNT 8u
 #define DISPLAY_COLUMN_OFFSET 2u
-#define DISPLAY_I2C_TIMEOUT_US 100000u
+/* A 129-byte page takes about 3 ms on the dedicated 400 kHz bus. */
+#define DISPLAY_I2C_TIMEOUT_US 10000u
 #define DISPLAY_CONTROL_COMMAND 0x00u
 #define DISPLAY_CONTROL_DATA 0x40u
 
@@ -165,28 +166,19 @@ static bool display_flush(const uint8_t *data, size_t size)
     return true;
 }
 
-static void display_set_power(bool enabled)
+static bool display_set_power(bool enabled)
 {
-    if (display_is_initialized)
-    {
-        (void)display_write_raw_command(enabled ? 0xafu : 0xaeu);
-    }
+    return display_is_initialized && display_write_raw_command(enabled ? 0xafu : 0xaeu);
 }
 
-static void display_set_contrast(uint8_t contrast)
+static bool display_set_contrast(uint8_t contrast)
 {
-    if (display_is_initialized)
-    {
-        (void)display_write_command_pair(0x81u, contrast);
-    }
+    return display_is_initialized && display_write_command_pair(0x81u, contrast);
 }
 
-static void display_set_invert(bool enabled)
+static bool display_set_invert(bool enabled)
 {
-    if (display_is_initialized)
-    {
-        (void)display_write_raw_command(enabled ? 0xa7u : 0xa6u);
-    }
+    return display_is_initialized && display_write_raw_command(enabled ? 0xa7u : 0xa6u);
 }
 
 const display_driver_t sh1106_driver = {

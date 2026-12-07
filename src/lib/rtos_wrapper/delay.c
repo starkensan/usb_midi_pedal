@@ -56,3 +56,15 @@ error_code_t rtos_periodic_delay_wait(rtos_periodic_delay_t *delay, uint32_t per
     vTaskDelayUntil(&delay->last_wake_time, period_ticks);
     return ERROR_CODE_OK;
 }
+
+rtos_time_t rtos_time_now(void)
+{
+    return xTaskGetTickCount();
+}
+
+uint32_t rtos_time_elapsed_ms(rtos_time_t start)
+{
+    const TickType_t elapsed_ticks = (TickType_t)(rtos_time_now() - start);
+    const uint64_t elapsed_ms = (uint64_t)elapsed_ticks * UINT64_C(1000) / configTICK_RATE_HZ;
+    return elapsed_ms > UINT32_MAX ? UINT32_MAX : (uint32_t)elapsed_ms;
+}

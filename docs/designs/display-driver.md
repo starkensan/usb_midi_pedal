@@ -19,7 +19,7 @@ flowchart LR
     sh1106[SH1106実装] --> interface
     sh1106 --> board[board_config.h]
     sh1106 --> pico[Pico SDK I2C]
-    graphics[lib/graphics] --> app
+    app --> graphics[lib/graphics]
 ```
 
 - OLEDはGP0/GP1の専用I2C0、3.3 V、400 kHz。デフォルトアドレスは`0x3C`、`0x3D`を設定可能にする。入力系I2C1との共有はしない。
@@ -31,9 +31,9 @@ typedef struct
 {
     bool (*init)(void);
     bool (*flush)(const uint8_t *data, size_t size);
-    void (*set_power)(bool enabled);
-    void (*set_contrast)(uint8_t contrast);
-    void (*set_invert)(bool enabled);
+    bool (*set_power)(bool enabled);
+    bool (*set_contrast)(uint8_t contrast);
+    bool (*set_invert)(bool enabled);
 } display_driver_t;
 
 extern const display_driver_t sh1106_driver;
@@ -41,9 +41,9 @@ extern const display_driver_t sh1106_driver;
 
 - 共通型は`drivers/display/display.h`、SH1106の実装選択は`drivers/display/sh1106.h`で公開する。利用側は`display_driver_t`を通じて操作する。[SSD1306実装](ssd1306-driver.md)も同じ型とフレーム形式を使用する。
 - アドレスは基板設定の`BOARD_OLED_I2C_ADDRESS`を使用する（既定は`0x3C`）。`flush`はページ順の1024バイトを要求し、各バイトは下位ビットから下方向に並ぶ縦8画素を表す。
-- 転送元の所有権は呼び出し側にあり、同期転送終了まで有効にする。初期化と画面転送はNACK、不正引数、初期化前呼出しで`false`を返す。設定関数は初期化前には何もせず、転送エラーを呼び出し側へ返さない。
+- 転送元の所有権は呼び出し側にあり、同期転送終了まで有効にする。全操作は成功時に`true`を返し、NACK・タイムアウト・不正引数・未初期化時の該当操作は`false`を返す。
 - SH1106の132列RAMに対する128列の可視領域オフセットは2列としてドライバで吸収する。全操作は呼び出し側で直列化する。
-- バスはboard設定に従いI2C0、GP0/GP1、400 kHzで初期化する。初期化時のI2C転送はタイムアウト付き同期転送とする。
+- バスはboard設定に従いI2C0、GP0/GP1、400 kHzで初期化する。I2C転送は同期で、個々の書き込みのタイムアウトは10 msとする。
 - `init`はコントローラ設定後、表示を有効にする前に内部ページ転送処理で8ページ全てへ128バイトのゼロを書き込む。`flush`も同じ内部処理を使用する。
 - 表示オンコマンド送信後に100 ms待機してから初期化済み状態にし、成功を返す。ページ初期化または表示オン転送が失敗した場合は`false`を返し、未初期化状態を維持する。
 - フォント、UI状態、描画用フレームバッファは本ドライバに含めず、別の`lib/graphics`で扱う。

@@ -38,12 +38,13 @@ flowchart LR
     reply --> controller
     status --> controller
     controller --> ui[ui_task]
+    ui -->|設定操作の要求| controller
     controller --> storage[flash storage]
 ```
 
-- `app_controller_task`は状態機械、編集用設定、保存済み設定、プリセット候補およびUIモデルを所有する。
+- `app_controller_task`は製品全体の状態機械、編集用設定、保存済み設定を所有し、UI操作への応答と表示用の状態を通知する。
 - `runtime_task`は有効化済みの実行設定コピーと、現在PC番号、CC状態、EXP値を所有する。
-- 入力タスク、MIDIタスク、UIタスクおよびドライバは、上記の状態を直接変更しない。
+- `ui_task`は画面スタック、カーソル、プリセット候補、項目編集の一時値、Framebufferを所有する。設定値の確定・保存はApp Controllerへ要求する。[OLED画面と設定UI](display-ui.md)
 - `lib`はプリセット検証、デバウンス、エンコーダー判定、MIDIマッピングを担当し、FreeRTOSおよびPico SDKに依存しない。
 
 ## 状態遷移
@@ -79,20 +80,21 @@ stateDiagram-v2
 | `midi_task` | USB保守、USB/DIN MIDI送信 | 高 | core1 |
 | `footswitch_task` | MCP23017読取り、デバウンス | 中 | core1 |
 | `encoder_task` | 回転、短押し、長押しの判定 | 中 | core0 |
-| `app_controller_task` | 状態機械、設定、保存、UIモデル | 中 | core0 |
-| `ui_task` | OLEDおよびRGB LEDの更新 | 低 | core0 |
+| `app_controller_task` | 製品全体の状態機械、設定、保存、UI向けの通知 | 中 | core0 |
+| `ui_task` | 画面操作、OLED描画と転送、RGB LED通知（予定） | 低 | core0 |
 
 現行は単一コアでこれらを実行する。将来は制御系をcore0、実行系をcore1へ配置する。OLEDをI2C0へ分離し、core0のUI処理とcore1の入力処理がI2Cバスを共有しない構成とする。
 
 | Queue | 長さ | 方針 |
 | --- | ---: | --- |
-| `encoder_event_queue` | 8 | 回転は集約し、短押し・長押しを優先する。 |
+| App Controller入力・UI要求 | 8 | 共通FIFOへ操作と要求を送る。エンコーダータスクは短押し・長押しを優先する。 |
 | `footswitch_event_queue` | 12 | デバウンス済みの押下・解放を保持する。 |
 | `expression_value_queue` | 1 | 常に最新の値で上書きする。 |
 | `runtime_command_queue` | 4 | コマンドを破棄しない。 |
 | `runtime_reply_queue` | 4 | 設定反映・演奏停止などの完了確認を破棄しない。 |
 | `runtime_status_queue` | 1 | 最新の実行状態スナップショットで上書きする。 |
-| `ui_update_queue` | 1 | 最新のUIモデルで上書きする。 |
+| UI状態通知 | 1 | 最新の表示用スナップショットで上書きする。 |
+| UIイベント | 8 | 操作と応答をFIFOで渡す。論理入力の確定は入力タスクとApp Controllerが行う。 |
 
 ## 公開データ型と通信
 
@@ -145,7 +147,7 @@ bool midi_mapping_apply(
 
 ## メインシーケンサの起動処理
 
-Issue #101では、`main`から`app_controller_start()`を呼び、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App Controllerは汎用ステートマシンに`BOOT_COMPLETED`を渡し、遷移コールバックで[設定管理モジュール](settings-manager.md)を初期化する。確定済みの本体共通設定とPreset 1を、メールボックスで値としてRuntimeへ渡す。
+`main`はFlash末尾の予約領域を初期化し、スケジューラ開始前にApp ControllerとRuntimeの静的タスクおよびメールボックスを生成する。App ControllerはFlashで有効な設定または初期値で[設定管理モジュール](settings-manager.md)を初期化する。確定済みの本体共通設定とPreset 1をメールボックスでRuntimeへ渡す。
 
 ```mermaid
 sequenceDiagram
@@ -161,6 +163,8 @@ sequenceDiagram
 App Controllerは要求IDと応答種別を照合し、両方の要求が成功した時点で`HOME_ACTIVE`を確定する。通信エラー時は`BOOT`に留まりログを出す。各要求は直前の返信を確認してから送るため、メールボックスは要求・応答それぞれ1件分を確保する。Runtimeは設定を受け取るまで演奏を無効とし、設定反映や演奏有効化ではMIDIを送信しない。
 
 ホスト検証では初期設定と遷移を確認する。実機では起動ログで`HOME_ACTIVE`への到達を確認し、起動時のUSB MIDI無送信をMIDIモニターで確認する。
+
+Runtimeは起動完了後とUSB Program Change送信後にプリセット番号・PC番号・送信エラーを通知し、App Controllerの通知関数が表示用の値へ変換する。入力タスクの操作とUIの要求は同じFIFOで処理する。設定開始は演奏停止の応答を待つ。保存・初期化は演奏停止中に確定し、Runtimeへ確定値を適用して再開する。通常の破棄ではRuntimeの設定と現在のPCを保持して再開する。[OLED画面と設定UI](display-ui.md)
 
 ## フットスイッチ1からUSB MIDIまでの処理
 

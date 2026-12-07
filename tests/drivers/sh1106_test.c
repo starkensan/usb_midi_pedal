@@ -24,7 +24,7 @@ int i2c_write_blocking_until(i2c_inst_t *i2c, uint8_t address, const uint8_t *da
 {
     (void)i2c;
     (void)nostop;
-    (void)until;
+    TEST_ASSERT_EQUAL_UINT32(10000u, until);
     TEST_ASSERT_EQUAL_HEX8(0x3c, address);
     ++writes;
     if (writes == fail_write)
@@ -79,17 +79,23 @@ void test_common_interface_flush_and_settings(void)
         TEST_ASSERT_EQUAL_MEMORY(framebuffer + page * 128u, page_data[page], 128u);
     }
 
-    driver->set_contrast(0x42u);
+    TEST_ASSERT_TRUE(driver->set_contrast(0x42u));
     TEST_ASSERT_EQUAL_UINT(3u, last_length);
     TEST_ASSERT_EQUAL_HEX8(0x81u, last_packet[1]);
     TEST_ASSERT_EQUAL_HEX8(0x42u, last_packet[2]);
-    driver->set_power(false);
+    TEST_ASSERT_TRUE(driver->set_power(false));
     TEST_ASSERT_EQUAL_HEX8(0xaeu, last_packet[1]);
-    driver->set_invert(true);
+    TEST_ASSERT_TRUE(driver->set_invert(true));
     TEST_ASSERT_EQUAL_HEX8(0xa7u, last_packet[1]);
 
     fail_write = writes + 2u;
     TEST_ASSERT_FALSE(driver->flush(framebuffer, sizeof(framebuffer)));
+    fail_write = writes + 1u;
+    TEST_ASSERT_FALSE(driver->set_power(true));
+    fail_write = writes + 1u;
+    TEST_ASSERT_FALSE(driver->set_contrast(0x55u));
+    fail_write = writes + 1u;
+    TEST_ASSERT_FALSE(driver->set_invert(false));
 }
 
 int main(void)

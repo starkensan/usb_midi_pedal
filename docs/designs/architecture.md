@@ -16,8 +16,9 @@ usb_midi_pedal/
 ├─ external/                Git submoduleなどの外部依存
 ├─ src/
 │  ├─ app/                  製品固有処理、タスク、状態管理
-│  │  ├─ app_controller/    状態機械、設定、保存、UIモデル
+│  │  ├─ app_controller/    製品全体の状態機械、設定、保存、UI向け通知
 │  │  ├─ runtime/           実行設定とペダルイベントの処理
+│  │  ├─ ui/                画面スタック、操作処理、Renderer
 │  │  └─ tasks/
 │  ├─ board/                基板固有の初期化とピン設定
 │  ├─ drivers/              Pico SDKおよびデバイス依存処理
@@ -62,7 +63,7 @@ usb_midi_pedal/
 - ロータリーエンコーダーの回転と押し込みボタンの入力判定
 - EXPペダル値のフィルタリングと変換
 - プリセットのデータ構造とエンコード
-- OLEDへ描画するフレームバッファ処理
+- Framebufferへの画素・図形・文字描画
 
 `lib`はPico SDKに依存させません。FreeRTOSヘッダーの直接includeとFreeRTOS APIの呼び出しは
 `lib/rtos_wrapper`に限定します。この層はタスク管理、待機、メールボックス、Event Flag、Semaphore、
@@ -124,7 +125,7 @@ flowchart LR
 - `lib/logging`とFreeRTOS同期を必要とするドライバは、Mutexなどを`lib/rtos_wrapper`経由で利用します。
 - `lib/state_machine`はRTOSに依存しないテーブル駆動の状態機械を提供します。
 - Pico SDK APIは`drivers`と`board`内に閉じ込めます。
-- `app_controller`は設定の正本を、`runtime`は有効化済み設定のコピーと演奏中の状態を所有します。
+- `app_controller`は設定の正本を、`runtime`は有効化済み設定のコピーと演奏中の状態を所有します。UIタスクは画面スタック、画面内の状態、Framebufferを所有します。
 
 ## コードの配置例
 

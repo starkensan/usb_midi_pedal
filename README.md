@@ -1,11 +1,11 @@
 # USB MIDI Pedal
 
-Pimoroni Tiny 2040を使用した、拡張可能なUSB/DIN MIDIフットペダルのファームウェアプロジェクトです。
+Pimoroni Tiny 2040とPi_Pedal（Waveshare RP2040-Zero）を対象とするMIDIフットペダルのファームウェアプロジェクトです。
 
 現在は最小FreeRTOSファームウェアと、USB MIDI OUTおよびDIN MIDI OUTでのProgram Change、Control Change送信を実装済みです。DIN MIDI OUTの実機確認は未実施です。
 ADS1015 EXP入力ドライバは実装済みで、実機確認待ちです。
 
-## 想定ハードウェア
+## Tiny 2040のハードウェア
 
 - Pimoroni Tiny 2040（PIM558、RP2040、8 MB flash）
 - フットスイッチ × 6
@@ -14,6 +14,8 @@ ADS1015 EXP入力ドライバは実装済みで、実機確認待ちです。
 - Tiny 2040内蔵RGB LED
 - USB MIDI OUT
 - DIN MIDI OUT
+
+Pi_Pedalは旧基板の配線を使用します。基板間の違いは[Pi_Pedalハードウェア仕様](docs/specifications/pi-pedal-input.md)を参照してください。
 
 ## ソフトウェア構成
 
@@ -62,7 +64,22 @@ cmake --preset debug
 cmake --build --preset debug
 ```
 
-生成物は`build/debug/src/`または`build/release/src/`に出力されます。Tiny 2040へ書き込むファイルは`usb_midi_pedal.uf2`です。
+Pi_Pedalに切り替えるには、対象のプリセットで構成とビルドを行います。
+
+```sh
+cmake --preset pi-pedal-debug
+cmake --build --preset pi-pedal-debug
+```
+
+Windowsの補助スクリプトでは `.\tools\build.ps1 -Board PiPedal` を使います。
+Releaseでは `pi-pedal-release` プリセット、または補助スクリプトの `-Configuration Release` を指定します。
+
+| 基板 | Debug | Release |
+| --- | --- | --- |
+| Tiny 2040（既定） | `build/debug/src/` | `build/release/src/` |
+| Pi_Pedal | `build/pi-pedal-debug/src/` | `build/pi-pedal-release/src/` |
+
+使用する基板に対応するディレクトリの `usb_midi_pedal.uf2` を書き込んでください。
 
 ## WSLでのUSB自動接続
 
@@ -93,7 +110,7 @@ PowerShellまたはWSLターミナルを1つずつ起動します。
 - [アーキテクチャ](docs/designs/architecture.md)：ディレクトリ構成、各層の責務、依存関係
 - [ハードウェア仕様](docs/specifications/hardware.md)：電源、入出力回路、使用部品
 - [ピン割り当て](docs/specifications/pin_assignment.md)：Tiny 2040のGPIO、I2C、UARTの割り当て
-- [Pi_Pedal入力仕様と共通入力インターフェイス](docs/specifications/pi-pedal-input.md)
+- [Pi_Pedalハードウェア仕様と共通入力インターフェイス](docs/specifications/pi-pedal-input.md)
 - [I2C ADC選定記録](docs/designs/adc-selection.md)：ADC候補の比較とADS1015採用理由
 - [DIN MIDI OUT UARTドライバ設計](docs/designs/din-midi-driver.md)：UART1からDIN MIDIへProgram ChangeとControl Changeを送信
 - [OLED画面と設定UI](docs/designs/display-ui.md)

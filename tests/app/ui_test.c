@@ -134,7 +134,7 @@ static void test_menu_navigation_transmits_footswitch_and_restores_scroll(void)
     (void)rotate(&ui, 2);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_MENU_FOOTSWITCH_SELECT, current(&ui)->view.menu.id);
-    (void)rotate(&ui, INT16_MAX);
+    (void)rotate(&ui, 5);
     TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
     TEST_ASSERT_EQUAL_UINT8(1, current(&ui)->view.menu.scroll);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
@@ -144,7 +144,11 @@ static void test_menu_navigation_transmits_footswitch_and_restores_scroll(void)
     TEST_ASSERT_EQUAL_INT(UI_PARAMETER_SWITCH_MODE, edit.data.parameter.target.parameter);
     TEST_ASSERT_EQUAL_UINT8(6, edit.data.parameter.target.footswitch);
     (void)respond(&ui, edit.request_id, false);
-    (void)press(&ui, UI_EVENT_LONG_PRESS);
+    (void)rotate(&ui, INT16_MAX);
+    TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_LONG_PRESS).kind);
+    TEST_ASSERT_EQUAL_INT(UI_MENU_FOOTSWITCH, current(&ui)->view.menu.id);
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_SHORT_PRESS).kind);
     TEST_ASSERT_EQUAL_INT(UI_MENU_FOOTSWITCH_SELECT, current(&ui)->view.menu.id);
     TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
     TEST_ASSERT_EQUAL_UINT8(1, current(&ui)->view.menu.scroll);
@@ -284,8 +288,19 @@ static void test_save_failure_restores_menu_and_delivery_failure_keeps_confirmat
     TEST_ASSERT_TRUE(ui.rejected);
     TEST_ASSERT_EQUAL_INT(UI_MENU_SETTINGS, current(&ui)->view.menu.id);
     TEST_ASSERT_EQUAL_UINT8(2, current(&ui)->view.menu.cursor);
-    (void)press(&ui, UI_EVENT_LONG_PRESS);
+    (void)rotate(&ui, INT16_MAX);
+    TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_LONG_PRESS).kind);
+    TEST_ASSERT_EQUAL_INT(UI_SCREEN_MENU, current(&ui)->id);
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_SHORT_PRESS).kind);
+    TEST_ASSERT_EQUAL_INT(UI_SCREEN_CONFIRM, current(&ui)->id);
     TEST_ASSERT_EQUAL_INT(UI_CONFIRM_DISCARD, current(&ui)->view.confirmation);
+
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_LONG_PRESS).kind);
+    TEST_ASSERT_EQUAL_INT(UI_MENU_SETTINGS, current(&ui)->view.menu.id);
+    TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
+    TEST_ASSERT_EQUAL_UINT8(1, current(&ui)->view.menu.scroll);
+    TEST_ASSERT_EQUAL_INT(UI_COMMAND_NONE, press(&ui, UI_EVENT_SHORT_PRESS).kind);
     const ui_command_t discard = press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_COMMAND_DISCARD_SETTINGS, discard.kind);
     (void)respond(&ui, discard.request_id, true);

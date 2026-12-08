@@ -31,7 +31,7 @@ error_code_t runtime_activate(const runtime_config_t *config);
 /* Called by the App Controller after activation. Reuses the active settings. */
 error_code_t runtime_set_performance(bool enabled);
 
-/* Task context only. Enqueue switch 1 without blocking while performance is enabled. */
+/* Task context only. Enqueue a zero-based switch index while performance is enabled. */
 error_code_t runtime_post_footswitch_press(uint8_t switch_index);
 
 #endif

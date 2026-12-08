@@ -9,6 +9,7 @@ enum { SCRIPT_CAPACITY = 8 };
 
 typedef enum {
     SWITCH_PRESS,
+    ALL_SWITCH_PRESSES,
     RECONFIGURE_WITH_QUEUED_PRESS,
     STOP_WITH_QUEUED_PRESS,
     MODE_REQUESTS_BEFORE_CONFIG,
@@ -25,7 +26,14 @@ static const runtime_config_t preset = {
     .device = {.midi_channel = 16U, .output = MIDI_OUTPUT_USB},
     .preset = {
         .initial_program = 5U,
-        .switches = {{.action = FOOTSWITCH_PC_ABSOLUTE, .number = 47U}},
+        .switches = {
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 47U},
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 12U},
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 19U},
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 64U},
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 3U},
+            {.action = FOOTSWITCH_PC_ABSOLUTE, .number = 127U},
+        },
     },
 };
 
@@ -35,6 +43,7 @@ static void *task_parameter;
 static runtime_config_t next_config;
 static runtime_footswitch_event_t pending_event;
 static bool event_queued;
+static uint8_t switch_index;
 static task_scenario_t task_scenario;
 static unsigned iteration;
 static unsigned send_count;
@@ -55,6 +64,7 @@ void setUp(void)
 {
     next_config = preset;
     event_queued = false;
+    switch_index = 0U;
     task_scenario = SWITCH_PRESS;
     iteration = 0U;
     send_count = 0U;
@@ -86,6 +96,15 @@ static error_code_t next_task_command(runtime_command_t *command)
         return ERROR_CODE_OK;
     }
 
+    if (task_scenario == ALL_SWITCH_PRESSES && iteration >= 3U) {
+        const unsigned index = iteration - 3U;
+        if (index >= PRESET_FOOTSWITCH_COUNT) {
+            longjmp(task_idle, 1);
+        }
+        TEST_ASSERT_EQUAL(ERROR_CODE_OK, runtime_post_footswitch_press((uint8_t)index));
+        return ERROR_CODE_TIMEOUT;
+    }
+
     switch (iteration) {
     case 1:
         TEST_ASSERT_EQUAL(ERROR_CODE_NOT_READY, runtime_post_footswitch_press(0U));
@@ -98,8 +117,10 @@ static error_code_t next_task_command(runtime_command_t *command)
         return ERROR_CODE_OK;
     case 3:
         TEST_ASSERT_EQUAL_UINT(0U, send_count);
-        TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE, runtime_post_footswitch_press(1U));
-        TEST_ASSERT_EQUAL(ERROR_CODE_OK, runtime_post_footswitch_press(0U));
+        TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE,
+                          runtime_post_footswitch_press(PRESET_FOOTSWITCH_COUNT));
+        TEST_ASSERT_EQUAL(ERROR_CODE_OUT_OF_RANGE, runtime_post_footswitch_press(UINT8_MAX));
+        TEST_ASSERT_EQUAL(ERROR_CODE_OK, runtime_post_footswitch_press(switch_index));
         if (task_scenario == RECONFIGURE_WITH_QUEUED_PRESS) {
             command->type = SET_CONFIG;
             command->config = preset;
@@ -252,6 +273,10 @@ error_code_t rtos_task_create(rtos_task_t *handle, rtos_task_entry_t entry, cons
 
 bool usb_midi_send_program_change(uint8_t channel, uint8_t program)
 {
+    if (task_scenario == ALL_SWITCH_PRESSES) {
+        TEST_ASSERT_LESS_THAN_UINT(PRESET_FOOTSWITCH_COUNT, send_count);
+        TEST_ASSERT_EQUAL_UINT8(preset.preset.switches[send_count].number, program);
+    }
     ++send_count;
     sent_channel = channel;
     sent_program = program;
@@ -306,6 +331,18 @@ static void din_only_assignment_does_not_send_usb(void)
     TEST_ASSERT_EQUAL_size_t(1U, status_count);
 }
 
+static void switches_use_their_own_program_assignments(void)
+{
+    task_scenario = ALL_SWITCH_PRESSES;
+    run_task();
+
+    TEST_ASSERT_EQUAL_UINT(PRESET_FOOTSWITCH_COUNT, send_count);
+    TEST_ASSERT_EQUAL_size_t(PRESET_FOOTSWITCH_COUNT + 1U, status_count);
+    for (size_t index = 0U; index < PRESET_FOOTSWITCH_COUNT; ++index) {
+        TEST_ASSERT_EQUAL_UINT8(preset.preset.switches[index].number, statuses[index + 1U].program);
+    }
+}
+
 static void send_failure_does_not_replay_event_or_change_program(void)
 {
     send_succeeds = false;
@@ -321,6 +358,7 @@ static void send_failure_does_not_replay_event_or_change_program(void)
 static void old_press_is_discarded_after_reconfiguration(void)
 {
     task_scenario = RECONFIGURE_WITH_QUEUED_PRESS;
+    switch_index = PRESET_FOOTSWITCH_COUNT - 1U;
     run_task();
 
     TEST_ASSERT_FALSE(event_queued);
@@ -405,6 +443,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(enabled_switch_uses_applied_program_and_channel);
+    RUN_TEST(switches_use_their_own_program_assignments);
     RUN_TEST(din_only_assignment_does_not_send_usb);
     RUN_TEST(send_failure_does_not_replay_event_or_change_program);
     RUN_TEST(old_press_is_discarded_after_reconfiguration);

@@ -103,7 +103,7 @@ int i2c_read_blocking_until(i2c_inst_t *i2c, uint8_t address, uint8_t *data,
 
 static void test_footswitch_order_and_polarity(void)
 {
-    static const uint pins[] = {13u, 14u, 10u, 9u, 12u, 11u};
+    static const uint pins[] = {14u, 13u, 10u, 9u, 12u, 11u};
     uint32_t pressed = 0u;
 
     TEST_ASSERT_EQUAL_INT(ERROR_CODE_NOT_READY, pi_pedal_footswitch_driver.read(&pressed));

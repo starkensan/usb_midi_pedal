@@ -345,7 +345,7 @@ static void handle_home_event(ui_t *ui, ui_screen_t *screen, const ui_event_t *e
 
 static void move_menu_cursor(ui_t *ui, ui_screen_t *screen, size_t count, int16_t steps)
 {
-    const uint8_t cursor = (uint8_t)clamp((int32_t)screen->view.menu.cursor - steps, 0,
+    const uint8_t cursor = (uint8_t)clamp((int)screen->view.menu.cursor + steps, 0,
                                          (int32_t)count - 1);
     if (screen->view.menu.cursor == cursor) {
         return;

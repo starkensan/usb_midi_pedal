@@ -131,7 +131,7 @@ static void draw_menu(canvas_t *canvas, const ui_t *ui, const ui_screen_t *scree
     if (first + UI_MENU_VISIBLE_ROWS < menu->count) {
         canvas_char(canvas, 122, CONTENT_TOP + (UI_MENU_VISIBLE_ROWS - 1) * MENU_ROW_HEIGHT, 'v', true);
     }
-    draw_footer(canvas, ui, screen->view.menu.id == UI_MENU_SETTINGS ? "Hold: discard" : "Hold: back");
+    draw_footer(canvas, ui, NULL);
 }
 
 static const char *parameter_value_label(ui_parameter_id_t parameter, int32_t value)

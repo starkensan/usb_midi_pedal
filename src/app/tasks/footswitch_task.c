@@ -1,7 +1,7 @@
 #include "footswitch_task.h"
 
 #include "app/runtime/runtime.h"
-#include "drivers/footswitch/mcp23017_footswitch.h"
+#include "board/peripherals.h"
 #include "lib/input/footswitch_debounce.h"
 #include "lib/logging/logging.h"
 #include "lib/rtos_wrapper/delay.h"
@@ -22,7 +22,7 @@ static void footswitch_task(void *parameter)
 
     for (;;) {
         uint32_t pressed_mask = 0U;
-        const error_code_t read_result = mcp23017_footswitch_driver.read(&pressed_mask);
+        const error_code_t read_result = board_footswitch->read(&pressed_mask);
         if (footswitch_debounce_update(&debounce, read_result == ERROR_CODE_OK,
                                        (pressed_mask & 1U) != 0U)) {
             const error_code_t result = runtime_post_footswitch_press(0U);

@@ -1,6 +1,7 @@
 add_executable(usb_midi_pedal
     main.c
     board/input_i2c.c
+    board/peripherals.c
     board/settings_flash.c
     lib/rtos_wrapper/event_flags.c
     lib/rtos_wrapper/mailbox.c
@@ -22,13 +23,6 @@ add_executable(usb_midi_pedal
     drivers/rgb_led/rgb_led.c
     drivers/rotary_encoder/rotary_encoder.c
     drivers/debug_uart/debug_uart.c
-    drivers/din_midi/din_midi.c
-    drivers/display/sh1106.c
-    drivers/display/ssd1306.c
-    drivers/expression/ads1015.c
-    drivers/expression/mcp3421.c
-    drivers/footswitch/pi_pedal_footswitch.c
-    drivers/footswitch/footswitch.c
     drivers/usb_cdc/usb_cdc.c
     drivers/usb_midi/usb_midi.c
     drivers/usb_midi/usb_midi_descriptors.c
@@ -46,6 +40,26 @@ add_executable(usb_midi_pedal
     app/tasks/ui_task.c
     app/tasks/usb_midi_task.c
 )
+
+if(PICO_BOARD STREQUAL "waveshare_rp2040_zero")
+    target_compile_definitions(usb_midi_pedal PRIVATE BOARD_PI_PEDAL)
+    target_sources(usb_midi_pedal PRIVATE
+        drivers/display/ssd1306.c
+        drivers/expression/mcp3421.c
+        drivers/footswitch/pi_pedal_footswitch.c
+    )
+    target_link_libraries(usb_midi_pedal PRIVATE hardware_clocks hardware_pio)
+    pico_generate_pio_header(usb_midi_pedal
+        ${CMAKE_CURRENT_LIST_DIR}/drivers/rgb_led/ws2812.pio
+    )
+else()
+    target_sources(usb_midi_pedal PRIVATE
+        drivers/din_midi/din_midi.c
+        drivers/display/sh1106.c
+        drivers/expression/ads1015.c
+        drivers/footswitch/footswitch.c
+    )
+endif()
 
 pico_add_linker_script_override_path(usb_midi_pedal
     ${CMAKE_CURRENT_LIST_DIR}/board/linker

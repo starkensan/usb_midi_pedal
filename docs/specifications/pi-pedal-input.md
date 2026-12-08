@@ -1,7 +1,7 @@
-# Pi_Pedal入力仕様
+# Pi_Pedalハードウェア仕様
 
-- 状態: 確定（フットスイッチとEXP入力の仕様）
-- 対応Issue: #97
+- 状態: 確定
+- 対応Issue: #97、#108
 
 ## 基板別の入力構成
 
@@ -18,6 +18,19 @@ Pi_Pedal構成ではMCP23017を使用しない。Pi_Pedalの配線とADC設定�
 
 MCP3421は12ビットに変更した場合も最速で公称240 SPS（約4.2 ms/サンプル）のため、Tiny 2040構成の1 ms以下というサンプリング要件はPi_Pedal構成には適用しない。アプリは新規サンプルが得られたときにEXP値を更新する。
 
+## OLED、エンコーダー、LED
+
+| 項目 | Tiny 2040 | Pi_Pedal（RP2040-Zero） |
+| --- | --- | --- |
+| OLED | SH1106、I2C0、SDA GP0、SCL GP1、アドレス `0x3c` | SSD1306、I2C0、SDA GP4、SCL GP5、アドレス `0x3c` |
+| エンコーダー（A、B、ボタン） | GP27、GP29、GP5 | GP15、GP26、GP27 |
+| ステータスLED | 3チャネルの内蔵RGB LED | 内蔵WS2812、GP16 |
+| 診断ログ（プリセットの既定） | UART0、TX GP28 | USB CDC |
+| DIN MIDI OUT | UART1、TX GP4 | 対象外 |
+
+Pi_Pedalで診断ログにUARTを選択する場合は、UART0のTXにGP0を使用します。
+EXPのドライバは基板に応じて選択されます。EXPによるMIDI送信は今後の実装範囲です。
+
 ## 共通入力インターフェイス
 
 - ビルド時に対象基板を選択し、基板ごとのGPIO・I2C設定と対応するドライバを組み合わせる。アプリは両構成で同じ入力インターフェイスを使う。
@@ -28,7 +41,8 @@ MCP3421は12ビットに変更した場合も最速で公称240 SPS（約4.2 ms/
 
 ## 参照資料
 
-- [Pi_Pedalの入力ピン設定](https://github.com/starkensan/Pi_Pedal/blob/f93301437452a9252d1735099865d505b30c3a1c/include/config.h)
+- [Pi_Pedalのピン設定](https://github.com/starkensan/Pi_Pedal/blob/f93301437452a9252d1735099865d505b30c3a1c/include/config.h)
+- [Pi_Pedalのビルド設定とOLEDライブラリ](https://github.com/starkensan/Pi_Pedal/blob/f93301437452a9252d1735099865d505b30c3a1c/platformio.ini)
 - [Pi_PedalのEXPドライバ](https://github.com/starkensan/Pi_Pedal/tree/f93301437452a9252d1735099865d505b30c3a1c/lib/ExpPedal/src)
 - [Pi_Pedalのフットスイッチドライバ](https://github.com/starkensan/Pi_Pedal/tree/f93301437452a9252d1735099865d505b30c3a1c/lib/Pedal/src)
 - [Microchip MCP3421の製品仕様](https://www.microchip.com/en-us/product/mcp3421)

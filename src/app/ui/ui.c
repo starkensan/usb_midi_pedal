@@ -6,6 +6,7 @@
 #define SUBMENU(text, id, footswitch) { UI_MENU_ITEM_SUBMENU, text, { .menu = {id, footswitch} } }
 #define PARAMETER(id) { UI_MENU_ITEM_PARAMETER, NULL, { .parameter = id } }
 #define CONFIRMATION(id) { UI_MENU_ITEM_CONFIRMATION, NULL, { .confirmation = id } }
+#define BACK { .kind = UI_MENU_ITEM_BACK }
 #define MENU(text, rows) {text, rows, ARRAY_COUNT(rows)}
 
 static const ui_menu_item_t settings_items[] = {
@@ -14,6 +15,7 @@ static const ui_menu_item_t settings_items[] = {
     CONFIRMATION(UI_CONFIRM_SAVE),
     CONFIRMATION(UI_CONFIRM_DISCARD),
     CONFIRMATION(UI_CONFIRM_FACTORY_RESET),
+    BACK,
 };
 
 static const ui_menu_item_t preset_items[] = {
@@ -21,11 +23,13 @@ static const ui_menu_item_t preset_items[] = {
     PARAMETER(UI_PARAMETER_INITIAL_PC),
     SUBMENU("Footswitches", UI_MENU_FOOTSWITCH_SELECT, 0),
     SUBMENU("Expression", UI_MENU_EXPRESSION, 0),
+    BACK,
 };
 
 static const ui_menu_item_t device_items[] = {
     PARAMETER(UI_PARAMETER_MIDI_CHANNEL),
     PARAMETER(UI_PARAMETER_MIDI_OUTPUT),
+    BACK,
 };
 
 static const ui_menu_item_t switch_select_items[] = {
@@ -35,6 +39,7 @@ static const ui_menu_item_t switch_select_items[] = {
     SUBMENU("Footswitch 4", UI_MENU_FOOTSWITCH, 4),
     SUBMENU("Footswitch 5", UI_MENU_FOOTSWITCH, 5),
     SUBMENU("Footswitch 6", UI_MENU_FOOTSWITCH, 6),
+    BACK,
 };
 
 static const ui_menu_item_t switch_items[] = {
@@ -43,6 +48,7 @@ static const ui_menu_item_t switch_items[] = {
     PARAMETER(UI_PARAMETER_SWITCH_CC),
     PARAMETER(UI_PARAMETER_SWITCH_ON_VALUE),
     PARAMETER(UI_PARAMETER_SWITCH_OFF_VALUE),
+    BACK,
 };
 
 static const ui_menu_item_t expression_items[] = {
@@ -50,6 +56,7 @@ static const ui_menu_item_t expression_items[] = {
     PARAMETER(UI_PARAMETER_EXPRESSION_MIN),
     PARAMETER(UI_PARAMETER_EXPRESSION_MAX),
     PARAMETER(UI_PARAMETER_EXPRESSION_CALIBRATION),
+    BACK,
 };
 
 static const ui_menu_t menus[] = {
@@ -114,6 +121,8 @@ const char *ui_menu_item_label(const ui_menu_item_t *item)
         return ui_parameter_label(item->target.parameter);
     case UI_MENU_ITEM_CONFIRMATION:
         return ui_confirmation_label(item->target.confirmation);
+    case UI_MENU_ITEM_BACK:
+        return "Back";
     }
     return "";
 }
@@ -376,6 +385,15 @@ static void select_menu_item(ui_t *ui, const ui_screen_t *screen, const ui_menu_
             .id = UI_SCREEN_CONFIRM, .view.confirmation = item->target.confirmation,
         });
         break;
+    case UI_MENU_ITEM_BACK:
+        if (screen->view.menu.id == UI_MENU_SETTINGS) {
+            (void)open_screen(ui, &(ui_screen_t){
+                .id = UI_SCREEN_CONFIRM, .view.confirmation = UI_CONFIRM_DISCARD,
+            });
+        } else {
+            return_to_parent(ui);
+        }
+        break;
     }
 }
 
@@ -393,15 +411,6 @@ static void handle_menu_event(ui_t *ui, ui_screen_t *screen, const ui_event_t *e
     case UI_EVENT_SHORT_PRESS:
         if (screen->view.menu.cursor < menu->count) {
             select_menu_item(ui, screen, &menu->items[screen->view.menu.cursor], command);
-        }
-        break;
-    case UI_EVENT_LONG_PRESS:
-        if (screen->view.menu.id == UI_MENU_SETTINGS) {
-            (void)open_screen(ui, &(ui_screen_t){
-                .id = UI_SCREEN_CONFIRM, .view.confirmation = UI_CONFIRM_DISCARD,
-            });
-        } else {
-            return_to_parent(ui);
         }
         break;
     default:

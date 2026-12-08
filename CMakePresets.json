@@ -27,6 +27,25 @@
       }
     },
     {
+      "name": "pi-pedal-debug",
+      "displayName": "Pi_Pedal (RP2040-Zero) - Debug",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/pi-pedal-debug",
+      "cacheVariables": {
+        "PICO_BOARD": "waveshare_rp2040_zero",
+        "LOG_OUTPUT": "USB_CDC"
+      }
+    },
+    {
+      "name": "pi-pedal-release",
+      "displayName": "Pi_Pedal (RP2040-Zero) - Release",
+      "inherits": "pi-pedal-debug",
+      "binaryDir": "${sourceDir}/build/pi-pedal-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
       "name": "host-tests",
       "displayName": "Host unit tests",
       "generator": "Ninja",
@@ -46,6 +65,14 @@
     {
       "name": "release",
       "configurePreset": "release"
+    },
+    {
+      "name": "pi-pedal-debug",
+      "configurePreset": "pi-pedal-debug"
+    },
+    {
+      "name": "pi-pedal-release",
+      "configurePreset": "pi-pedal-release"
     },
     {
       "name": "host-tests",

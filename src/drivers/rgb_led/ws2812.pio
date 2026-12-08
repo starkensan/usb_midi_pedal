@@ -1,0 +1,13 @@
+.program ws2812
+.side_set 1
+
+; At 8 MHz each bit lasts 10 cycles (1.25 us).
+; Drive high for 2 cycles for a zero and 7 cycles for a one.
+.wrap_target
+next_bit:
+    out x, 1        side 0 [2]
+    jmp !x zero_bit side 1 [1]
+    jmp next_bit side 1 [4]
+zero_bit:
+    nop             side 0 [4]
+.wrap

@@ -20,6 +20,10 @@ set(PICO_BOARD pimoroni_tiny2040 CACHE STRING "Target board")
 set(PICO_PLATFORM rp2040 CACHE STRING "Target platform")
 
 if(USB_MIDI_PEDAL_BUILD_FIRMWARE)
+    if(NOT PICO_BOARD STREQUAL "pimoroni_tiny2040"
+       AND NOT PICO_BOARD STREQUAL "waveshare_rp2040_zero")
+        message(FATAL_ERROR "Unsupported PICO_BOARD: ${PICO_BOARD}")
+    endif()
     include(cmake/pico_sdk_import.cmake)
     include(config/logging.cmake)
 endif()

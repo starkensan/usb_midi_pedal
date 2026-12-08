@@ -86,8 +86,16 @@ Mutex、タイマーを提供します。公開ヘッダーは必要な箇所で
 ### `board`
 
 - GPIO、ADC、I2C、UARTのピン割り当て
-- Pimoroni Tiny 2040固有の初期化
+- Tiny 2040およびPi_Pedal固有の初期化とドライバ選択
 - ドライバへ渡すハードウェア設定
+
+#### ビルド時の基板選択
+
+`PICO_BOARD`でPico SDKのボード定義と、ファームウェアのピン設定・ドライバを選択します。
+`board/peripherals.h`は、基板が選択したフットスイッチ、EXP ADC、OLEDを既存の共通型で公開します。
+起動処理とフットスイッチタスクは同じドライバを参照します。LEDは共通APIを維持し、
+Tiny 2040はGPIO出力、Pi_PedalはPIOによるWS2812出力を使用します。
+基板ごとの配線は[Pi_Pedalハードウェア仕様](../specifications/pi-pedal-input.md)を参照してください。
 
 ### `external`
 

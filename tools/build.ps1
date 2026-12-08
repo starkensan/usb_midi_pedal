@@ -3,7 +3,10 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Debug",
 
-    [switch]$ConfigureOnly
+    [switch]$ConfigureOnly,
+
+    [ValidateSet("Tiny2040", "PiPedal")]
+    [string]$Board = "Tiny2040"
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,6 +46,9 @@ $env:PICOTOOL_FETCH_FROM_GIT_PATH = Split-Path $picotool.DirectoryName -Parent
 $env:PATH = "$($ninja.DirectoryName);$env:PATH"
 
 $preset = $Configuration.ToLowerInvariant()
+if ($Board -eq "PiPedal") {
+    $preset = "pi-pedal-$preset"
+}
 
 cmake --preset $preset
 if ($LASTEXITCODE -ne 0) {

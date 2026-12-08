@@ -11,7 +11,7 @@ bool board_input_i2c_init(void)
         return true;
     }
 
-    if (i2c_init(BOARD_INPUT_I2C_INSTANCE, BOARD_I2C_BAUD_RATE_HZ) == 0u) {
+    if (i2c_init(BOARD_INPUT_I2C_INSTANCE, BOARD_INPUT_I2C_BAUD_RATE_HZ) == 0u) {
         return false;
     }
 

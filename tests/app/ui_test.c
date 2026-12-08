@@ -46,7 +46,7 @@ static void enter_settings(ui_t *ui)
 
 static ui_command_t open_midi_channel(ui_t *ui)
 {
-    (void)rotate(ui, 1);
+    (void)rotate(ui, -1);
     (void)press(ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_MENU_DEVICE, current(ui)->view.menu.id);
     const ui_command_t command = press(ui, UI_EVENT_SHORT_PRESS);
@@ -131,10 +131,14 @@ static void test_menu_navigation_transmits_footswitch_and_restores_scroll(void)
     ui_init(&ui);
     enter_settings(&ui);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
-    (void)rotate(&ui, 2);
+    (void)rotate(&ui, -2);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_MENU_FOOTSWITCH_SELECT, current(&ui)->view.menu.id);
-    (void)rotate(&ui, INT16_MAX);
+    (void)rotate(&ui, -1);
+    TEST_ASSERT_EQUAL_UINT8(1, current(&ui)->view.menu.cursor);
+    (void)rotate(&ui, 1);
+    TEST_ASSERT_EQUAL_UINT8(0, current(&ui)->view.menu.cursor);
+    (void)rotate(&ui, INT16_MIN);
     TEST_ASSERT_EQUAL_UINT8(5, current(&ui)->view.menu.cursor);
     TEST_ASSERT_EQUAL_UINT8(1, current(&ui)->view.menu.scroll);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
@@ -268,7 +272,7 @@ static void test_save_failure_restores_menu_and_delivery_failure_keeps_confirmat
     ui_t ui;
     ui_init(&ui);
     enter_settings(&ui);
-    (void)rotate(&ui, 2);
+    (void)rotate(&ui, -2);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_CONFIRM_SAVE, current(&ui)->view.confirmation);
     const ui_command_t save = press(&ui, UI_EVENT_SHORT_PRESS);
@@ -298,10 +302,10 @@ static void test_calibration_samples_minimum_then_validated_maximum(void)
     ui_init(&ui);
     enter_settings(&ui);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
-    (void)rotate(&ui, 3);
+    (void)rotate(&ui, -3);
     (void)press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_MENU_EXPRESSION, current(&ui)->view.menu.id);
-    (void)rotate(&ui, 3);
+    (void)rotate(&ui, -3);
     const ui_command_t begin = press(&ui, UI_EVENT_SHORT_PRESS);
     TEST_ASSERT_EQUAL_INT(UI_PARAMETER_EXPRESSION_CALIBRATION, begin.data.parameter.target.parameter);
     (void)respond(&ui, begin.request_id, true);

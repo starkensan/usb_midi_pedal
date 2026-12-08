@@ -7,6 +7,7 @@ typedef enum {
     UI_MENU_ITEM_SUBMENU,
     UI_MENU_ITEM_PARAMETER,
     UI_MENU_ITEM_CONFIRMATION,
+    UI_MENU_ITEM_BACK,
 } ui_menu_item_kind_t;
 
 typedef struct {

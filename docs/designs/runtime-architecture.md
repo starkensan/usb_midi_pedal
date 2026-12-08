@@ -201,20 +201,26 @@ Flashには本体設定と10個のプリセットだけを保存する。現在�
 Preset Settings
 ├─ Select Preset 1〜10
 ├─ Initial PC Number
-├─ Footswitch 1〜6
-└─ Expression
-   ├─ CC Number
-   ├─ MIDI Minimum / Maximum
-   └─ Calibrate Minimum / Maximum
+├─ Footswitches
+│  ├─ Footswitch 1〜6（各メニューの末尾に Back）
+│  └─ Back
+├─ Expression
+│  ├─ CC Number
+│  ├─ MIDI Minimum / Maximum
+│  ├─ Calibrate Minimum / Maximum
+│  └─ Back
+└─ Back
 Device Settings
 ├─ MIDI Channel
-└─ MIDI Output: USB / DIN / BOTH
+├─ MIDI Output: USB / DIN / BOTH
+└─ Back
 Save and Exit
 Discard Changes
 Factory Reset
+Back
 ```
 
-回転で項目または値を選び、短押しで選択または確定する。編集中の長押しはその項目を取り消して親メニューへ戻る。最上位メニューでの長押しは保存せず終了の確認へ進む。キャリブレーションは最小位置、最大位置でそれぞれ短押ししてADC値を記録し、最小値が最大値以上となる結果は受け付けない。
+回転で項目または値を選び、短押しで選択または確定する。編集中の長押しはその項目を取り消して親メニューへ戻る。各設定メニューの末尾にある `Back` を短押しで選ぶと親メニューへ戻る。最上位メニューで `Back` を選ぶと保存せず終了するか確認する。キャリブレーションは最小位置、最大位置でそれぞれ短押ししてADC値を記録し、最小値が最大値以上となる結果は受け付けない。
 
 ## 検証方法
 

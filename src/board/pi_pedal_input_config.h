@@ -3,7 +3,7 @@
 
 #include "hardware/i2c.h"
 
-#define PI_PEDAL_FOOTSWITCH_PINS {13u, 14u, 10u, 9u, 12u, 11u}
+#define PI_PEDAL_FOOTSWITCH_PINS {14u, 13u, 10u, 9u, 12u, 11u}
 
 #define PI_PEDAL_EXPRESSION_I2C_INSTANCE i2c1
 #define PI_PEDAL_EXPRESSION_I2C_SDA_PIN 2u

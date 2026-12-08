@@ -198,6 +198,10 @@ add_executable(encoder_task_test
     ${PROJECT_SOURCE_DIR}/src/lib/input/rotary_encoder_input.c
 )
 add_executable(runtime_test app/runtime_test.c)
+add_executable(footswitch_task_test app/footswitch_task_test.c
+    ${PROJECT_SOURCE_DIR}/src/app/tasks/footswitch_task.c
+    ${PROJECT_SOURCE_DIR}/src/lib/input/footswitch_debounce.c
+)
 target_include_directories(ui_task_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks
     ${PROJECT_SOURCE_DIR}/src/inc
@@ -210,8 +214,12 @@ target_include_directories(runtime_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mocks
     ${PROJECT_SOURCE_DIR}/src/inc
 )
+target_include_directories(footswitch_task_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/mocks
+    ${PROJECT_SOURCE_DIR}/src/inc
+)
 
-foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test runtime_test)
+foreach(test_target IN ITEMS graphics_test ui_test ui_task_test encoder_task_test runtime_test footswitch_task_test)
     target_include_directories(${test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
     target_link_libraries(${test_target} PRIVATE unity::framework)
     target_compile_options(${test_target} PRIVATE -Wall -Wextra -Werror)

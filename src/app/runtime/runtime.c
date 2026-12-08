@@ -48,6 +48,7 @@ typedef struct {
 
 typedef struct {
     uint32_t generation;
+    uint8_t switch_index;
 } runtime_footswitch_event_t;
 
 static mailbox_t command_queue;
@@ -69,9 +70,10 @@ static void publish_status(const runtime_status_t *status)
     }
 }
 
-static void send_switch_program_change(const runtime_config_t *config, runtime_status_t *status)
+static void send_switch_program_change(const runtime_config_t *config, runtime_status_t *status,
+                                       uint8_t switch_index)
 {
-    const footswitch_assignment_t *assignment = &config->preset.switches[0];
+    const footswitch_assignment_t *assignment = &config->preset.switches[switch_index];
     if (assignment->action != FOOTSWITCH_PC_ABSOLUTE || assignment->number > MIDI_PROGRAM_MAX
         || config->device.midi_channel == 0U || config->device.midi_channel > MIDI_CHANNEL_COUNT
         || (config->device.output != MIDI_OUTPUT_USB && config->device.output != MIDI_OUTPUT_BOTH)) {
@@ -147,7 +149,7 @@ static void runtime_task(void *parameter)
         runtime_footswitch_event_t event;
         if (mailbox_receive(&footswitch_queue, &event, 0U) == ERROR_CODE_OK
             && mode == RUNTIME_PERFORMANCE_ENABLED && event.generation == generation) {
-            send_switch_program_change(&config, &status);
+            send_switch_program_change(&config, &status, event.switch_index);
         }
     }
 }
@@ -234,12 +236,13 @@ error_code_t runtime_set_performance(bool enabled)
 
 error_code_t runtime_post_footswitch_press(uint8_t switch_index)
 {
-    if (switch_index != 0U) {
+    if (switch_index >= PRESET_FOOTSWITCH_COUNT) {
         return ERROR_CODE_OUT_OF_RANGE;
     }
 
     const runtime_footswitch_event_t event = {
         .generation = atomic_load_explicit(&active_generation, memory_order_relaxed),
+        .switch_index = switch_index,
     };
     if (event.generation == 0U) {
         return ERROR_CODE_NOT_READY;

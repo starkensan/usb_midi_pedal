@@ -211,9 +211,9 @@ static void test_polls_rotation_and_classifies_debounced_releases_at_the_thresho
 
     TEST_ASSERT_EQUAL_size_t(4U, received_count);
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[0].event.kind);
-    TEST_ASSERT_EQUAL_INT16(1, received[0].event.data.steps);
+    TEST_ASSERT_EQUAL_INT16(-1, received[0].event.data.steps);
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[1].event.kind);
-    TEST_ASSERT_EQUAL_INT16(-1, received[1].event.data.steps);
+    TEST_ASSERT_EQUAL_INT16(1, received[1].event.data.steps);
     TEST_ASSERT_EQUAL(UI_EVENT_SHORT_PRESS, received[2].event.kind);
     TEST_ASSERT_EQUAL_UINT32(729U, received[2].at_ms);
     TEST_ASSERT_EQUAL(UI_EVENT_LONG_PRESS, received[3].event.kind);
@@ -245,7 +245,7 @@ static void test_retains_button_events_in_order_while_the_ui_queue_is_full(void)
     TEST_ASSERT_EQUAL(UI_EVENT_LONG_PRESS, received[1].event.kind);
     TEST_ASSERT_EQUAL_UINT32(1050U, received[1].at_ms);
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[2].event.kind);
-    TEST_ASSERT_EQUAL_INT16(-1, received[2].event.data.steps);
+    TEST_ASSERT_EQUAL_INT16(1, received[2].event.data.steps);
     TEST_ASSERT_EQUAL_UINT32(1050U, received[2].at_ms);
 }
 

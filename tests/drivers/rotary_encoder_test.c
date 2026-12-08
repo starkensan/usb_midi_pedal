@@ -117,17 +117,17 @@ static void test_both_directions_update_count_and_report_once(void)
     sample_rotation(2000, 0);
     sample_rotation(3000, 0);
     TEST_ASSERT_EQUAL_UINT(1, rotation_calls);
-    TEST_ASSERT_EQUAL_INT(1, reported_direction);
-    TEST_ASSERT_EQUAL_INT32(8, reported_count);
-    TEST_ASSERT_EQUAL_INT32(8, rotary_encoder_get_count(&encoder));
+    TEST_ASSERT_EQUAL_INT(-1, reported_direction);
+    TEST_ASSERT_EQUAL_INT32(6, reported_count);
+    TEST_ASSERT_EQUAL_INT32(6, rotary_encoder_get_count(&encoder));
 
     sample_rotation(4000, B_MASK);
     sample_rotation(5000, A_MASK | B_MASK);
     sample_rotation(6000, B_MASK);
     sample_rotation(7000, 0);
     TEST_ASSERT_EQUAL_UINT(2, rotation_calls);
-    TEST_ASSERT_EQUAL_INT(-1, reported_direction);
-    TEST_ASSERT_EQUAL_INT(-1, rotary_encoder_get_direction(&encoder));
+    TEST_ASSERT_EQUAL_INT(1, reported_direction);
+    TEST_ASSERT_EQUAL_INT(1, rotary_encoder_get_direction(&encoder));
     TEST_ASSERT_EQUAL_INT32(7, reported_count);
     TEST_ASSERT_EQUAL_INT32(7, rotary_encoder_get_count(&encoder));
     TEST_ASSERT_EQUAL_UINT(0, switch_calls);
@@ -191,8 +191,8 @@ static void test_independent_state_custom_thresholds_and_saturating_count(void)
         .switch_debounce_ms = 0,
     };
     rotary_encoder_init(&second_encoder, &config);
-    rotary_encoder_set_count(&encoder, INT32_MAX);
-    rotary_encoder_set_count(&second_encoder, INT32_MIN);
+    rotary_encoder_set_count(&encoder, INT32_MIN);
+    rotary_encoder_set_count(&second_encoder, INT32_MAX);
 
     sample_rotation(0, A_MASK);
     levels = BUTTON_MASK | B_MASK;
@@ -202,14 +202,14 @@ static void test_independent_state_custom_thresholds_and_saturating_count(void)
 
     sample_rotation(1000, 0);
     rotary_encoder_check_encoder(&second_encoder);
-    TEST_ASSERT_EQUAL_INT32(INT32_MAX, rotary_encoder_get_count(&encoder));
-    TEST_ASSERT_EQUAL_INT(1, rotary_encoder_get_direction(&encoder));
-    TEST_ASSERT_EQUAL_INT32(INT32_MIN, rotary_encoder_get_count(&second_encoder));
-    TEST_ASSERT_EQUAL_INT(-1, rotary_encoder_get_direction(&second_encoder));
+    TEST_ASSERT_EQUAL_INT32(INT32_MIN, rotary_encoder_get_count(&encoder));
+    TEST_ASSERT_EQUAL_INT(-1, rotary_encoder_get_direction(&encoder));
+    TEST_ASSERT_EQUAL_INT32(INT32_MAX, rotary_encoder_get_count(&second_encoder));
+    TEST_ASSERT_EQUAL_INT(1, rotary_encoder_get_direction(&second_encoder));
 
     rotary_encoder_clear_count(&encoder);
     TEST_ASSERT_EQUAL_INT32(0, rotary_encoder_get_count(&encoder));
-    TEST_ASSERT_EQUAL_INT(1, rotary_encoder_get_direction(&encoder));
+    TEST_ASSERT_EQUAL_INT(-1, rotary_encoder_get_direction(&encoder));
 
     rotary_encoder_set_count(&second_encoder, 0);
     levels = B_MASK;
@@ -219,7 +219,7 @@ static void test_independent_state_custom_thresholds_and_saturating_count(void)
     rotary_encoder_check_switch(&second_encoder);
     rotary_encoder_check_encoder(&second_encoder);
     TEST_ASSERT_EQUAL_UINT(1, switch_calls);
-    TEST_ASSERT_EQUAL_INT32(-1, rotary_encoder_get_count(&second_encoder));
+    TEST_ASSERT_EQUAL_INT32(1, rotary_encoder_get_count(&second_encoder));
 }
 
 int main(void)

@@ -7,7 +7,7 @@
 enum {
     ENCODER_TASK_STACK_WORDS = 256,
     ENCODER_POLL_INTERVAL_MS = 1,
-    ENCODER_LONG_PRESS_MS = 600,
+    ENCODER_LONG_PRESS_MS = 2000,
     ENCODER_PENDING_BUTTONS = 2,
 };
 
@@ -42,6 +42,7 @@ static void run_encoder(void *parameter)
     rtos_periodic_delay_t period;
     pending_buttons_t pending = {0};
     bool was_pressed = false;
+    bool long_press_queued = false;
     rtos_time_t pressed_at = 0U;
 
     rotary_encoder_init(&encoder, NULL);
@@ -56,13 +57,15 @@ static void run_encoder(void *parameter)
         send_pending_buttons(sink, &pending);
         if (pressed && !was_pressed) {
             pressed_at = rtos_time_now();
-        } else if (!pressed && was_pressed && pending.count < ENCODER_PENDING_BUTTONS) {
-            const uint32_t duration = rtos_time_elapsed_ms(pressed_at);
-            const ui_event_kind_t kind = duration >= ENCODER_LONG_PRESS_MS
-                ? UI_EVENT_LONG_PRESS : UI_EVENT_SHORT_PRESS;
-            pending.kinds[pending.count++] = kind;
-            if (pending.count == 1U) {
-                send_pending_buttons(sink, &pending);
+            long_press_queued = false;
+        } else if (was_pressed && !long_press_queued && pending.count < ENCODER_PENDING_BUTTONS) {
+            const bool long_press = rtos_time_elapsed_ms(pressed_at) >= ENCODER_LONG_PRESS_MS;
+            if (long_press || !pressed) {
+                pending.kinds[pending.count++] = long_press ? UI_EVENT_LONG_PRESS : UI_EVENT_SHORT_PRESS;
+                long_press_queued = long_press;
+                if (pending.count == 1U) {
+                    send_pending_buttons(sink, &pending);
+                }
             }
         }
         was_pressed = pressed;

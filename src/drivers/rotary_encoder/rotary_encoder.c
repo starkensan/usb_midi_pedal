@@ -52,11 +52,10 @@ void rotary_encoder_check_encoder(rotary_encoder_t *encoder)
     const uint32_t levels = gpio_get_all();
     const bool phase_a_high = (levels & (UINT32_C(1) << BOARD_ENCODER_A_PIN)) != 0;
     const bool phase_b_high = (levels & (UINT32_C(1) << BOARD_ENCODER_B_PIN)) != 0;
-    const int direction = rotary_encoder_input_check_rotation(&encoder->input,
-                                                              phase_a_high,
-                                                              phase_b_high,
-                                                              time_us_64(),
-                                                              encoder->config.rotary_debounce_us);
+    /* Match the direction of the installed encoder to the UI step convention. */
+    const int direction = -rotary_encoder_input_check_rotation(
+        &encoder->input, phase_a_high, phase_b_high, time_us_64(),
+        encoder->config.rotary_debounce_us);
     if (direction == 0) {
         return;
     }

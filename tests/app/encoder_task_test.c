@@ -190,7 +190,7 @@ static void test_requires_a_sink_and_only_starts_once(void)
     TEST_ASSERT_FALSE(encoder_task_start(capture_event));
 }
 
-static void test_polls_rotation_and_classifies_debounced_releases_at_the_threshold(void)
+static void test_polls_rotation_and_reports_long_press_while_held(void)
 {
     static const input_change_t script[] = {
         {1U, PHASE_A | BUTTON, false},
@@ -200,14 +200,14 @@ static void test_polls_rotation_and_classifies_debounced_releases_at_the_thresho
         {10U, PHASE_A | PHASE_B, false},
         {20U, ENCODER_IDLE, false},
         {30U, PHASE_A | PHASE_B, false},
-        {629U, ENCODER_IDLE, false},
-        {750U, PHASE_A | PHASE_B, false},
-        {1350U, ENCODER_IDLE, false},
+        {2029U, ENCODER_IDLE, false},
+        {2250U, PHASE_A | PHASE_B, false},
+        {4400U, ENCODER_IDLE, false},
     };
 
     /* The first press crosses the FreeRTOS tick rollover. The GPIO clock keeps increasing. */
     tick_base = UINT32_MAX - 200U;
-    run_input_script(script, ARRAY_LENGTH(script), 1600U);
+    run_input_script(script, ARRAY_LENGTH(script), 4600U);
 
     TEST_ASSERT_EQUAL_size_t(4U, received_count);
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[0].event.kind);
@@ -215,9 +215,9 @@ static void test_polls_rotation_and_classifies_debounced_releases_at_the_thresho
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[1].event.kind);
     TEST_ASSERT_EQUAL_INT16(-1, received[1].event.data.steps);
     TEST_ASSERT_EQUAL(UI_EVENT_SHORT_PRESS, received[2].event.kind);
-    TEST_ASSERT_EQUAL_UINT32(729U, received[2].at_ms);
+    TEST_ASSERT_EQUAL_UINT32(2129U, received[2].at_ms);
     TEST_ASSERT_EQUAL(UI_EVENT_LONG_PRESS, received[3].event.kind);
-    TEST_ASSERT_EQUAL_UINT32(1450U, received[3].at_ms);
+    TEST_ASSERT_EQUAL_UINT32(4350U, received[3].at_ms);
 }
 
 static void test_retains_button_events_in_order_while_the_ui_queue_is_full(void)
@@ -230,30 +230,30 @@ static void test_retains_button_events_in_order_while_the_ui_queue_is_full(void)
         {280U, PHASE_A | PHASE_B, true},
         {300U, PHASE_A, true},
         {301U, 0U, true},
-        {900U, ENCODER_IDLE, true},
-        {1049U, PHASE_B | BUTTON, true},
-        {1050U, BUTTON, false},
+        {2450U, ENCODER_IDLE, true},
+        {2649U, PHASE_B | BUTTON, true},
+        {2650U, BUTTON, false},
     };
 
-    run_input_script(script, ARRAY_LENGTH(script), 1070U);
+    run_input_script(script, ARRAY_LENGTH(script), 2670U);
 
     TEST_ASSERT_EQUAL_UINT(1U, rejected_rotations);
     TEST_ASSERT_GREATER_THAN_UINT(0U, rejected_buttons);
     TEST_ASSERT_EQUAL_size_t(3U, received_count);
     TEST_ASSERT_EQUAL(UI_EVENT_SHORT_PRESS, received[0].event.kind);
-    TEST_ASSERT_EQUAL_UINT32(1050U, received[0].at_ms);
+    TEST_ASSERT_EQUAL_UINT32(2650U, received[0].at_ms);
     TEST_ASSERT_EQUAL(UI_EVENT_LONG_PRESS, received[1].event.kind);
-    TEST_ASSERT_EQUAL_UINT32(1050U, received[1].at_ms);
+    TEST_ASSERT_EQUAL_UINT32(2650U, received[1].at_ms);
     TEST_ASSERT_EQUAL(UI_EVENT_ROTATE, received[2].event.kind);
     TEST_ASSERT_EQUAL_INT16(-1, received[2].event.data.steps);
-    TEST_ASSERT_EQUAL_UINT32(1050U, received[2].at_ms);
+    TEST_ASSERT_EQUAL_UINT32(2650U, received[2].at_ms);
 }
 
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_requires_a_sink_and_only_starts_once);
-    RUN_TEST(test_polls_rotation_and_classifies_debounced_releases_at_the_threshold);
+    RUN_TEST(test_polls_rotation_and_reports_long_press_while_held);
     RUN_TEST(test_retains_button_events_in_order_while_the_ui_queue_is_full);
     return UNITY_END();
 }
